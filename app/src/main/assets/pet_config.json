@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "behaviour": {
+    "sleep": { "from": "22:00", "until": "07:00" },
+    "treat": { "enabled": true },
+    "tapReactions": ["bounce", "wobble", "spin"]
+  },
+  "android": {
+    "frameMillis": {
+      "idle": 250,
+      "sleeping": 600,
+      "bounce": 125,
+      "wobble": 125,
+      "spin": 125,
+      "treat": 125,
+      "grumpy": 150
+    },
+    "returnMarginMillis": 100,
+    "ignoreTapsAfterReactionMillis": 100
+  }
+}
