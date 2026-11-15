@@ -1,3 +1,8 @@
 <resources>
     <string name="app_name">Puddle</string>
+
+    <!-- Shown by the launcher in its widget picker. -->
+    <string name="widget_description">A small pet that lives on your home screen.</string>
+    <!-- Read aloud by screen readers. Never shown on screen. -->
+    <string name="widget_content_description">Puddle, your pet</string>
 </resources>

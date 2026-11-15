@@ -43,10 +43,15 @@ object PuddleConfigReader {
     }
 }
 
-/** Loads the config file that ships inside the app. */
-class ConfigLoader(private val context: Context) {
+/** Anything that can supply the config. Tests supply one without Android. */
+fun interface ConfigSource {
+    fun load(): ConfigLoad
+}
 
-    fun load(): ConfigLoad {
+/** Loads the config file that ships inside the app. */
+class ConfigLoader(private val context: Context) : ConfigSource {
+
+    override fun load(): ConfigLoad {
         val text = context.assets.open(BUNDLED_CONFIG_FILE).bufferedReader().use { it.readText() }
         return PuddleConfigReader.read(text)
     }

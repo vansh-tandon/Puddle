@@ -37,6 +37,14 @@ android {
     }
 }
 
+// Some unit tests read these files straight from disk, to check that the layouts, the
+// animation table and the config file agree with each other. Declaring them as inputs
+// makes Gradle run those tests again whenever one of the files changes.
+tasks.withType<Test>().configureEach {
+    inputs.dir("src/main/res/layout")
+    inputs.dir("src/main/assets")
+}
+
 dependencies {
     implementation(project(":shared"))
     implementation(platform(libs.androidx.compose.bom))
@@ -49,8 +57,11 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.koin.android)
+    implementation(libs.kermit)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.koin.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

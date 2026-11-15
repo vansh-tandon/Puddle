@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Tells the launcher how to offer the widget: a 2x2 default size, resizable, starting on
+    the idle animation.
+
+    updatePeriodMillis is 30 minutes, the shortest interval Android allows. Android reads
+    it from this file, so it cannot come from the config.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/pet_idle"
+    android:minHeight="110dp"
+    android:minResizeHeight="50dp"
+    android:minResizeWidth="50dp"
+    android:minWidth="110dp"
+    android:previewLayout="@layout/pet_idle"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />
