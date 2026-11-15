@@ -24,4 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Puddle"
 include(":app")
+include(":shared")
  
