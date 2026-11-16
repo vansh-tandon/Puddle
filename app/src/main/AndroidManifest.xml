@@ -33,7 +33,11 @@
             android:name=".widget.PuddleWidgetProvider"
             android:exported="false">
             <intent-filter>
+                <!-- The system's widget events: added, every 30 minutes, after a restart or an app update. -->
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <!-- The clock or the time zone changed, so the pet may be due to sleep or wake. -->
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

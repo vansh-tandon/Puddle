@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.os.SystemClock
 import android.widget.RemoteViews
 import kotlinx.coroutines.CoroutineScope
@@ -38,11 +39,26 @@ class PuddleWidgetProvider : AppWidgetProvider(), KoinComponent {
         showResting(context)
     }
 
+    /**
+     * Called by the launcher when the widget is resized or its surroundings change.
+     * It is one more chance to make sure the pet is showing the right thing.
+     */
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, widgetId: Int, newOptions: Bundle) {
+        showResting(context)
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == PetRenderer.ACTION_PET_TAPPED) {
-            onPetTapped(context)
-        } else {
-            super.onReceive(context, intent) // the system's own widget events
+        when (intent.action) {
+            PetRenderer.ACTION_PET_TAPPED -> onPetTapped(context)
+
+            // The clock or the time zone changed, so the pet may now be due to sleep or
+            // wake. The actions listened for here must also be listed in the manifest.
+            Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
+                puddleLog.i { "clock changed" }
+                showResting(context)
+            }
+
+            else -> super.onReceive(context, intent) // the system's own widget events
         }
     }
 
