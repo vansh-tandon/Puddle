@@ -5,4 +5,13 @@
     <string name="widget_description">A small pet that lives on your home screen.</string>
     <!-- Read aloud by screen readers. Never shown on screen. -->
     <string name="widget_content_description">Puddle, your pet</string>
+
+    <!-- The setup screen: the only screen in the app. -->
+    <string name="setup_intro">Puddle is a small pet that lives on your home screen. Add the widget, then tap the pet to play.</string>
+    <string name="setup_add_widget">Add Puddle to home screen</string>
+    <string name="setup_manual_heading_with_button">Or add it yourself</string>
+    <string name="setup_manual_heading_alone">Add it from your home screen</string>
+    <string name="setup_manual_step_1">1. Touch and hold an empty part of your home screen.</string>
+    <string name="setup_manual_step_2">2. Choose Widgets.</string>
+    <string name="setup_manual_step_3">3. Find Puddle and drag it into place.</string>
 </resources>
