@@ -85,15 +85,15 @@ object AndroidTimingJson {
 /** Checks timing values, wherever they came from. */
 object AndroidTimingValidation {
 
-    private val restingFrameRange = 50..2000
+    val restingFrameRange = 50..2000
 
     // Reactions are capped lower. The app holds the tap handler open for the whole
-    // reaction, and Android kills the app if that lasts about ten seconds. At 400 ms per
-    // frame, even a twelve-frame reaction stays under five seconds.
-    private val reactionFrameRange = 50..400
+    // reaction, and Android kills the app if that lasts about ten seconds. A unit test
+    // checks that no reaction can run too long at the slowest speed allowed here.
+    val reactionFrameRange = 50..400
 
-    private val returnMarginRange = 0..1000
-    private val ignoreWindowRange = 0..2000
+    val returnMarginRange = 0..1000
+    val ignoreWindowRange = 0..2000
 
     /** Returns what is wrong with [timing], or null if it is valid. */
     fun problemWith(timing: AndroidTiming): TimingProblem? {

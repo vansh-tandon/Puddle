@@ -1,12 +1,8 @@
 package com.maverick.puddle.data
 
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.maverick.puddle.shared.pet.PetMemory
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
@@ -16,7 +12,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.io.IOException
 
 class PetStorageTest {
 
@@ -103,17 +98,5 @@ class PetStorageTest {
         val storage = PetStorage(BrokenDataStore())
 
         assertFalse(storage.save(memory))
-    }
-}
-
-/** A DataStore whose disk is unavailable: every read and every write fails. */
-private class BrokenDataStore : DataStore<Preferences> {
-    var writeAttempts = 0
-
-    override val data: Flow<Preferences> = flow { throw IOException("disk unavailable") }
-
-    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
-        writeAttempts++
-        throw IOException("disk unavailable")
     }
 }

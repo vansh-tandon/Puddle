@@ -4,6 +4,14 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.os.SystemClock
+import android.widget.RemoteViews
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toKotlinLocalDateTime
 import org.koin.core.component.KoinComponent
@@ -27,16 +35,58 @@ class PuddleWidgetProvider : AppWidgetProvider(), KoinComponent {
      * views built by the old version, and those only get replaced if we send new ones.
      */
     override fun onUpdate(context: Context, manager: AppWidgetManager, widgetIds: IntArray) {
-        showResting(context, manager)
+        showResting(context)
     }
 
-    private fun showResting(context: Context, manager: AppWidgetManager) {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == PetRenderer.ACTION_PET_TAPPED) {
+            onPetTapped(context)
+        } else {
+            super.onReceive(context, intent) // the system's own widget events
+        }
+    }
+
+    /**
+     * Plays a reaction, waits for it to finish, and returns to resting.
+     *
+     * goAsync() keeps this handler, and so the app, alive until finish() is called.
+     * That is what guarantees the return to resting happens. While it is held, Android
+     * queues any further taps; [TapGate] drops those when they arrive.
+     */
+    private fun onPetTapped(context: Context) {
+        val handlerHeld = goAsync()
+        scope.launch {
+            try {
+                val reaction = interactor.onTap(localNow(), SystemClock.elapsedRealtime()) ?: return@launch
+
+                showOnAllWidgets(context, PetRenderer.reaction(context, reaction))
+                delay(AnimationTable.holdMillis(reaction))
+                showResting(context)
+
+                interactor.reactionEnded(SystemClock.elapsedRealtime())
+            } finally {
+                handlerHeld.finish()
+            }
+        }
+    }
+
+    private fun showResting(context: Context) {
         val scene = interactor.restingScene(localNow()) ?: return // the interactor has logged why
-        // Every copy of the widget shows the same pet.
+        showOnAllWidgets(context, PetRenderer.resting(context, scene))
+        puddleLog.i { "resting: ${scene.activity} at ${scene.frameMillis} ms per frame" }
+    }
+
+    /** Every copy of the widget shows the same pet. */
+    private fun showOnAllWidgets(context: Context, views: RemoteViews) {
+        val manager = AppWidgetManager.getInstance(context)
         val allWidgets = manager.getAppWidgetIds(ComponentName(context, PuddleWidgetProvider::class.java))
-        manager.updateAppWidget(allWidgets, PetRenderer.resting(context, scene))
-        puddleLog.i { "resting: ${scene.activity} at ${scene.frameMillis} ms per frame, on ${allWidgets.size} widget(s)" }
+        manager.updateAppWidget(allWidgets, views)
     }
 
     private fun localNow(): LocalDateTime = java.time.LocalDateTime.now().toKotlinLocalDateTime()
+
+    private companion object {
+        /** Outlives any single event, because Android creates a new provider for each one. */
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    }
 }
