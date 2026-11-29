@@ -5,6 +5,9 @@
 
     updatePeriodMillis is 30 minutes, the shortest interval Android allows. Android reads
     it from this file, so it cannot come from the config.
+
+    The widget picker shows previewLayout on Android 12 and later. Older versions cannot
+    show a layout there, so they show previewImage: the pet's resting frame, standing still.
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_description"
@@ -13,6 +16,7 @@
     android:minResizeHeight="50dp"
     android:minResizeWidth="50dp"
     android:minWidth="110dp"
+    android:previewImage="@drawable/pet_idle_0"
     android:previewLayout="@layout/pet_idle"
     android:resizeMode="horizontal|vertical"
     android:targetCellHeight="2"

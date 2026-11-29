@@ -22,9 +22,9 @@ android {
 
     buildTypes {
         release {
+            // Shrinks and optimises the whole app, libraries included, and drops unused resources.
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
