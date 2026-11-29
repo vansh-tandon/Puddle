@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Tablet values (smallest screen width 600dp or more). Only what differs from
+    values/widget_size.xml is here; see that file for how the launcher turns dp into cells.
+
+    Measured on the Pixel Tablet emulator (29 Nov 2026): cells are 102 x 120 dp with a
+    70 dp row gap in portrait, and 120 x 109 dp with a 16 dp row gap in landscape. The
+    phone's 420dp gives only 3 rows there; 560dp gives 4 (portrait: ceil(630 / 190) = 4;
+    landscape: ceil(576 / 125) = 5; the launcher keeps the smaller, 4). The phone's 500dp
+    width already gives 4 columns (landscape: ceil(564 / 184) = 4, with 64 dp column gaps).
+    Measured exactly 4 x 4 in both orientations.
+-->
+<resources>
+    <dimen name="widget_max_resize_height">560dp</dimen>
+</resources>

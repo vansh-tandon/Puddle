@@ -37,11 +37,12 @@ android {
     }
 }
 
-// Some unit tests read these files straight from disk, to check that the layouts, the
-// animation table, the config file and the manifest agree with the code. Declaring them as inputs
-// makes Gradle run those tests again whenever one of the files changes.
+// Some unit tests read these files straight from disk, to check that the layouts, the widget
+// metadata and sizes, the animation table, the config file and the manifest agree with the code.
+// Declaring them as inputs makes Gradle run those tests again whenever one of the files changes;
+// without it a broken value could pass on an old, cached result.
 tasks.withType<Test>().configureEach {
-    inputs.dir("src/main/res/layout")
+    inputs.dir("src/main/res")
     inputs.dir("src/main/assets")
     inputs.file("src/main/AndroidManifest.xml")
 }
