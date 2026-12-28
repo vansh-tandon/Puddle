@@ -1,14 +1,4 @@
-"""Draws Puddle, the water-blob pet, and writes everything that is made from the drawing.
-
-The pet is described once, as a pose: how wide, how tall, how far off the ground, and so
-on. Every animation is a list of poses. From those this script writes:
-
-  - the frames, as Android vector images        app/src/main/res/drawable/pet_*.xml
-  - the five reaction layouts                   app/src/main/res/layout/pet_reaction_*.xml
-  - a page that plays every animation           tools/art-preview.html
-
-The idle and sleeping layouts are written by hand and are not touched. Frame speeds are
-read from pet_config.json, never repeated here.
+"""Draws the pet and writes its frames, reaction layouts and tools/art-preview.html.
 
 Usage: python3 tools/make_pet_frames.py
 """
@@ -27,79 +17,62 @@ LAYOUT = ROOT / "app/src/main/res/layout"
 PREVIEW = ROOT / "tools/art-preview.html"
 FRAME_MILLIS = json.loads((ROOT / "app/src/main/assets/pet_config.json").read_text())["android"]["frameMillis"]
 
-# ---- The canvas -------------------------------------------------------------------------
+SIZE = 96
+CENTRE = 48
+GROUND = 84
+HEIGHT = 52
 
-SIZE = 96      # every frame is drawn on a 96 x 96 canvas
-CENTRE = 48    # the x the pet stands on
-GROUND = 84    # the y of the ground under the pet
-HEIGHT = 52    # how tall the pet is at rest
-
-# How many times a reaction's resting pose is repeated after it.
 PADDING_FRAMES = 8
 
-# ---- Colours ----------------------------------------------------------------------------
-
 BODY_TOP, BODY_MIDDLE, BODY_BOTTOM = "#BDF3F8", "#5CCBE0", "#2C97C7"
-OUTLINE = "#17658F"    # keeps the pet's edge visible on a pale wallpaper
-INK = "#0F2A3A"        # eyes and mouth
+OUTLINE = "#17658F"
+INK = "#0F2A3A"
 WHITE = "#FFFFFF"
 BLUSH = "#FF8FA6"
 MOUTH_INSIDE = "#8A2F45"
-WATER = "#3AA7CF"      # the puddle, ripples and droplets
+WATER = "#3AA7CF"
 SHADOW = "#0F3A55"
 SPARKLE = "#FFD95A"
 
 
-# ---- A pose: everything that can differ between two frames ------------------------------
-
 @dataclass(frozen=True)
 class Pose:
-    wide: float = 1.0       # 1.0 is the resting width
-    tall: float = 1.0       # 1.0 is the resting height
-    lift: float = 0.0       # how far the pet is off the ground
-    lean: float = 0.0       # sideways lean; the base stays where it is
-    turn: float = 0.0       # degrees turned on the spot; the face slides round the body
+    wide: float = 1.0
+    tall: float = 1.0
+    lift: float = 0.0
+    lean: float = 0.0
+    turn: float = 0.0
     eyes: str = "open"      # open, wide, closed, asleep, happy, grumpy
     mouth: str = "smile"    # smile, open, o, flat, frown, none
-    bubble: float = 0.0     # size of the sleep bubble; 0 is none
-    popped: bool = False    # the sleep bubble has just burst
-    ripple: float = 0.0     # how far a ring has spread across the puddle, 0 to 1
-    splash: float = 0.0     # how far droplets have flown from a landing, 0 to 1
-    sparkle: float = 0.0    # how far through its twinkle a sparkle is, 0 to 1
+    bubble: float = 0.0
+    popped: bool = False
+    ripple: float = 0.0
+    splash: float = 0.0
+    sparkle: float = 0.0
 
 
 @dataclass
 class Shape:
-    """One filled or outlined path, in a form both Android and a web page can be given."""
     path: str
     fill: str | None = None
     fill_alpha: float = 1.0
     stroke: str | None = None
     stroke_width: float = 0.0
     stroke_alpha: float = 1.0
-    gradient: tuple[float, float] | None = None   # top and bottom y of the body's shading
+    gradient: tuple[float, float] | None = None
 
-
-# ---- Geometry ---------------------------------------------------------------------------
 
 def on_canvas(x, y):
-    """For shapes that are already measured on the canvas: the puddle, droplets, sparkles."""
     return x, y
 
 
 def on_body(pose):
-    """Returns a function that moves a point on the pet's body to the canvas.
-
-    Body points are measured from the middle of the pet's base, with y going up. Drawing
-    the face this way makes it squash, lean and jump with the body for free.
-    """
     def to_canvas(x, y):
         return CENTRE + pose.wide * x + pose.lean * y, GROUND - pose.lift - pose.tall * y
     return to_canvas
 
 
 def path(to_canvas, *commands):
-    """Path text from commands such as ("C", point, point, point)."""
     parts = []
     for letter, *points in commands:
         numbers = " ".join("%.2f,%.2f" % to_canvas(*point) for point in points)
@@ -108,8 +81,7 @@ def path(to_canvas, *commands):
 
 
 def ellipse(to_canvas, cx, cy, rx, ry, tilt=0.0):
-    """An ellipse made of four curves, so it can be squashed and leaned like any path."""
-    k = 0.5523  # how far a curve's handles reach to look like a quarter circle
+    k = 0.5523
     ring = [(1, 0), (1, k), (k, 1), (0, 1), (-k, 1), (-1, k), (-1, 0),
             (-1, -k), (-k, -1), (0, -1), (k, -1), (1, -k), (1, 0)]
     cos, sin = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
@@ -121,14 +93,10 @@ def line(colour, d, width=1.8, alpha=1.0):
     return Shape(d, stroke=colour, stroke_width=width, stroke_alpha=alpha)
 
 
-FACE_RADIUS = 26  # the face is drawn as if on a ball this wide, so that it can turn
+FACE_RADIUS = 26
 
 
 def turned(x, turn):
-    """Where a face part at `x` sits once the pet has turned, and how narrow it looks.
-
-    Returns None when the part has gone round the back.
-    """
     at_rest = math.asin(x / FACE_RADIUS)
     angle = at_rest + math.radians(turn)
     if math.cos(angle) < 0.2:
@@ -136,17 +104,13 @@ def turned(x, turn):
     return FACE_RADIUS * math.sin(angle), math.cos(angle) / math.cos(at_rest)
 
 
-# ---- Drawing the pet --------------------------------------------------------------------
-
 def draw(pose):
-    """Every shape of one frame, back to front."""
     body = on_body(pose)
     return ground(pose) + body_shapes(body) + shine(body) + face(pose, body) + extras(pose, body)
 
 
 def ground(pose):
-    """The puddle the pet sits in, the pet's shadow on it, and a ripple after a landing."""
-    nearness = 1 - pose.lift / 60   # the shadow shrinks as the pet rises
+    nearness = 1 - pose.lift / 60
     shapes = [
         Shape(ellipse(on_canvas, CENTRE, GROUND + 2, 35, 5), fill=WATER, fill_alpha=0.38),
         Shape(ellipse(on_canvas, CENTRE, GROUND + 2, 27 * pose.wide * nearness, 3.4 * nearness),
@@ -159,11 +123,8 @@ def ground(pose):
 
 
 def body_shapes(body):
-    """The dome. It is flat underneath, where it sits in the puddle.
-
-    The shading and the outline are two shapes on purpose. Android's launcher loses the
-    outline of a shape that is also filled with a gradient (seen on Android 16).
-    """
+    # Shading and outline are separate shapes: the Android 16 launcher dropped the outline
+    # of a path that also had a gradient fill.
     dome = path(
         body,
         ("M", (-30, 10)),
@@ -179,7 +140,6 @@ def body_shapes(body):
 
 
 def shine(body):
-    """Two light patches on the upper left, which make the body read as wet."""
     return [
         Shape(ellipse(body, -13, 40, 7.5, 3.0, tilt=35), fill=WHITE, fill_alpha=0.75),
         Shape(ellipse(body, -22.5, 28.5, 1.8, 2.2), fill=WHITE, fill_alpha=0.65),
@@ -205,7 +165,7 @@ def face(pose, body):
 def eye(kind, side, body, x, narrow):
     y = 25
     if kind == "grumpy" and side == 1:
-        kind = "asleep"   # only one eye bothers to open
+        kind = "asleep"
     if kind in ("open", "wide"):
         rx, ry = (4.2, 5.6) if kind == "wide" else (3.5, 4.9)
         return [
@@ -214,11 +174,11 @@ def eye(kind, side, body, x, narrow):
         ]
     if kind == "closed":
         return [line(INK, path(body, ("M", (x - 3.6 * narrow, y)), ("L", (x + 3.6 * narrow, y))))]
-    if kind == "asleep":   # a curve that dips in the middle
+    if kind == "asleep":
         return [line(INK, path(body, ("M", (x - 4 * narrow, y)), ("Q", (x, y - 4.5), (x + 4 * narrow, y))))]
-    if kind == "happy":    # a curve that rises in the middle
+    if kind == "happy":
         return [line(INK, path(body, ("M", (x - 4 * narrow, y - 1.5)), ("Q", (x, y + 6), (x + 4 * narrow, y - 1.5))), width=2.0)]
-    if kind == "grumpy":   # a narrowed eye under a slanted brow
+    if kind == "grumpy":
         return [
             Shape(ellipse(body, x, y - 1, 3.5, 2.6), fill=INK),
             line(INK, path(body, ("M", (x - 5, y + 5.2)), ("L", (x + 5, y + 2.2))), width=2.0),
@@ -245,9 +205,8 @@ def mouth(kind, body, x, narrow):
 
 
 def extras(pose, body):
-    """Things that are not part of the pet: its sleep bubble, droplets and sparkles."""
     shapes = []
-    bubble_x, bubble_y = body(13, 9)   # below the right eye, where the bubble grows from
+    bubble_x, bubble_y = body(13, 9)
     if pose.bubble:
         r = pose.bubble
         cx, cy = bubble_x + r * 0.8, bubble_y - r * 0.5
@@ -262,14 +221,14 @@ def extras(pose, body):
             burst = path(on_canvas, ("M", (cx + 3 * dx, cy + 3 * dy)), ("L", (cx + 6 * dx, cy + 6 * dy)))
             shapes.append(line(WHITE, burst, width=1.4))
     if pose.splash:
-        p = pose.splash   # droplets fly out and up, then fall. They start clear of a squashed body.
+        p = pose.splash
         for side in (-1, 1):
             for reach, height, size in ((39 + 5 * p, 6 + 30 * p - 34 * p * p, 2.4), (37 + 9 * p, 14 + 34 * p - 38 * p * p, 1.7)):
                 r = size * (1 - 0.4 * p)
                 droplet = ellipse(on_canvas, CENTRE + side * reach, GROUND - height, r, r * 1.2)
                 shapes.append(Shape(droplet, fill=BODY_MIDDLE, stroke=OUTLINE, stroke_width=0.9))
     if pose.sparkle:
-        grown = math.sin(math.pi * pose.sparkle)   # grows, then shrinks away
+        grown = math.sin(math.pi * pose.sparkle)
         for cx, cy, size in ((15, 30, 5.5), (81, 22, 6.5), (71, 9, 4)):
             s = size * grown
             star = path(on_canvas, ("M", (cx, cy - s)), ("Q", (cx, cy), (cx + s, cy)), ("Q", (cx, cy), (cx, cy + s)),
@@ -278,40 +237,34 @@ def extras(pose, body):
     return shapes
 
 
-# ---- The animations ---------------------------------------------------------------------
-
-FRAMES: dict[str, Pose] = {}   # frame name -> pose, for every frame the app has
+FRAMES: dict[str, Pose] = {}
 
 
 def frames(prefix, poses):
-    """Names a list of poses pet_<prefix>_0, pet_<prefix>_1, ... and returns the names."""
     names = [f"pet_{prefix}_{i}" for i in range(len(poses))]
     FRAMES.update(zip(names, poses))
     return names
 
 
-# Idle: slow breathing and a blink. pet_idle.xml decides the order they play in.
 frames("idle", [Pose(), Pose(wide=1.02, tall=0.98), Pose(wide=1.04, tall=0.96), Pose(wide=0.98, tall=1.025)])
 FRAMES["pet_idle_blink"] = Pose(eyes="closed")
 
-# Sleeping: lower and wider. A bubble swells as the pet breathes out.
 ASLEEP = Pose(wide=1.10, tall=0.84, eyes="asleep", mouth="none", bubble=2.2)
 frames("sleep", [ASLEEP, replace(ASLEEP, wide=1.12, tall=0.81, bubble=3.8), replace(ASLEEP, wide=1.14, tall=0.78, bubble=5.4)])
 
-# Reactions. Each one ends close to the resting pose it hands back to.
 AIRBORNE = Pose(eyes="wide", mouth="open")
 JOY = Pose(eyes="happy", mouth="open")
 ANNOYED = replace(ASLEEP, eyes="grumpy", mouth="frown", bubble=0)
 
 BOUNCE = frames("bounce", [
-    Pose(wide=1.12, tall=0.84),                                        # crouch
-    replace(AIRBORNE, wide=0.92, tall=1.12, lift=5),                   # spring up
+    Pose(wide=1.12, tall=0.84),
+    replace(AIRBORNE, wide=0.92, tall=1.12, lift=5),
     replace(AIRBORNE, wide=0.95, tall=1.06, lift=14),
-    replace(AIRBORNE, lift=19),                                        # top of the jump
+    replace(AIRBORNE, lift=19),
     replace(AIRBORNE, wide=0.96, tall=1.05, lift=12),
-    replace(JOY, wide=1.16, tall=0.80, ripple=0.3, splash=0.35),       # land
+    replace(JOY, wide=1.16, tall=0.80, ripple=0.3, splash=0.35),
     Pose(wide=0.97, tall=1.04, eyes="happy", ripple=0.7, splash=0.85),
-    Pose(wide=1.03, tall=0.97),                                        # settle
+    Pose(wide=1.03, tall=0.97),
 ])
 
 WOBBLE = frames("wobble", [
@@ -328,8 +281,8 @@ WOBBLE = frames("wobble", [
 SPIN = frames("spin", [
     Pose(turn=45, wide=0.97, mouth="open"),
     Pose(turn=100, wide=0.94, mouth="open"),
-    Pose(turn=150, wide=0.94),     # facing away
-    Pose(turn=210, wide=0.94),     # facing away
+    Pose(turn=150, wide=0.94),
+    Pose(turn=210, wide=0.94),
     Pose(turn=260, wide=0.94, mouth="open"),
     Pose(turn=315, wide=0.97, mouth="open"),
     Pose(turn=350, mouth="open"),
@@ -337,38 +290,36 @@ SPIN = frames("spin", [
 ])
 
 TREAT = frames("treat", [
-    replace(JOY, wide=1.12, tall=0.84),                                  # crouch
+    replace(JOY, wide=1.12, tall=0.84),
     replace(JOY, wide=0.93, tall=1.10, lift=6),
-    replace(JOY, lift=13, sparkle=0.2),                                  # first, small hop
+    replace(JOY, lift=13, sparkle=0.2),
     replace(JOY, wide=1.12, tall=0.85, splash=0.4, sparkle=0.35),
     replace(JOY, wide=0.93, tall=1.10, lift=8, lean=-0.05, splash=0.9, sparkle=0.5),
-    replace(JOY, lift=20, lean=-0.08, sparkle=0.65),                     # second, big hop
+    replace(JOY, lift=20, lean=-0.08, sparkle=0.65),
     replace(JOY, wide=0.97, tall=1.04, lift=13, lean=0.08, sparkle=0.8),
-    replace(JOY, wide=1.16, tall=0.80, ripple=0.3, splash=0.35),         # land
+    replace(JOY, wide=1.16, tall=0.80, ripple=0.3, splash=0.35),
     Pose(wide=0.97, tall=1.04, eyes="happy", ripple=0.7, splash=0.85),
-    Pose(wide=1.02, tall=0.98),                                          # settle
+    Pose(wide=1.02, tall=0.98),
 ])
 
 GRUMPY = frames("grumpy", [
-    replace(ANNOYED, mouth="flat", popped=True),             # the bubble bursts, one eye opens
-    replace(ANNOYED, wide=1.06, tall=0.90),                  # lifts its head
-    replace(ANNOYED, wide=1.06, tall=0.90, lean=-0.07),      # a small shake
+    replace(ANNOYED, mouth="flat", popped=True),
+    replace(ANNOYED, wide=1.06, tall=0.90),
+    replace(ANNOYED, wide=1.06, tall=0.90, lean=-0.07),
     replace(ANNOYED, wide=1.06, tall=0.90, lean=0.07),
     replace(ANNOYED, wide=1.08, tall=0.87, mouth="flat"),
-    replace(ASLEEP, bubble=0),                               # back to sleep
+    replace(ASLEEP, bubble=0),
 ])
 
-# name, frames, the resting frame it hands back to, what it shows
+# Each reaction ends close to the resting frame it hands back to.
 REACTIONS = [
-    ("bounce", BOUNCE, "pet_idle_0", "Bounce: crouch, jump, land with a splash."),
-    ("wobble", WOBBLE, "pet_idle_0", "Wobble: lean left, lean right, settle."),
-    ("spin", SPIN, "pet_idle_0", "Spin: turn once on the spot."),
-    ("treat", TREAT, "pet_idle_0", "Treat: a happy double hop, for the first tap of a pet day."),
-    ("grumpy", GRUMPY, "pet_sleep_0", "Grumpy: one eye opens, a small shake, back to sleep."),
+    ("bounce", BOUNCE, "pet_idle_0"),
+    ("wobble", WOBBLE, "pet_idle_0"),
+    ("spin", SPIN, "pet_idle_0"),
+    ("treat", TREAT, "pet_idle_0"),
+    ("grumpy", GRUMPY, "pet_sleep_0"),
 ]
 
-
-# ---- Writing Android vector images ------------------------------------------------------
 
 def android_path(shape):
     attributes = [f'android:pathData="{shape.path}"']
@@ -398,7 +349,7 @@ def android_path(shape):
 def android_vector(shapes):
     paths = "\n".join(android_path(shape) for shape in shapes)
     return f"""<?xml version="1.0" encoding="utf-8"?>
-<!-- Generated by tools/make_pet_frames.py. Change the drawing there, not here. -->
+<!-- Generated by tools/make_pet_frames.py. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="{SIZE}dp"
@@ -415,25 +366,12 @@ def write_frames():
         (DRAWABLE / f"{name}.xml").write_text(android_vector(draw(pose)))
 
 
-# ---- Writing the reaction layouts -------------------------------------------------------
-
-def write_reaction_layout(name, frame_names, resting_frame, comment):
-    """A reaction's frames, followed by the resting pose held as padding."""
+def write_reaction_layout(name, frame_names, resting_frame):
     def views(names):
         return "\n".join(f'        <ImageView style="@style/PetFrame" android:src="@drawable/{n}" />' for n in names)
 
     (LAYOUT / f"pet_reaction_{name}.xml").write_text(f"""<?xml version="1.0" encoding="utf-8"?>
-<!--
-    {comment} {len(frame_names)} frames, then {PADDING_FRAMES} padding frames.
-
-    The app shows this layout, waits for the reaction to finish, and swaps back to the
-    resting layout. The padding frames repeat the resting pose. The swap lands while
-    they are showing, so it cannot be seen. If the swap is ever lost, the pet stands
-    still between repeats of the reaction; it never looks frozen mid-move.
-
-    flipInterval is the starting speed and must match pet_config.json. A unit test checks.
-    Generated by tools/make_pet_frames.py.
--->
+<!-- Generated by tools/make_pet_frames.py. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/pet_root"
     android:layout_width="match_parent"
@@ -456,10 +394,7 @@ def write_reaction_layout(name, frame_names, resting_frame, comment):
 """)
 
 
-# ---- Writing the preview page -----------------------------------------------------------
-
 def svg(name, shapes):
-    """The same shapes as a web image, so the art can be judged without a phone."""
     parts = []
     for shape in shapes:
         fill = f"url(#{name}-body)" if shape.gradient else (shape.fill or "none")
@@ -480,7 +415,6 @@ def svg(name, shapes):
 
 
 def write_preview():
-    """Plays each layout exactly as the widget does: the same frames, order and speed."""
     images = {name: "data:image/svg+xml," + urllib.parse.quote(svg(name, draw(pose))) for name, pose in FRAMES.items()}
     titles = {"idle": "Idle", "sleeping": "Sleeping", "bounce": "Bounce", "wobble": "Wobble",
               "spin": "Spin", "treat": "Treat", "grumpy": "Grumpy (tapped while asleep)"}
@@ -493,7 +427,7 @@ def write_preview():
 
 
 PREVIEW_PAGE = """<!doctype html>
-<!-- Generated by tools/make_pet_frames.py. Change the drawing there, not here. -->
+<!-- Generated by tools/make_pet_frames.py. -->
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

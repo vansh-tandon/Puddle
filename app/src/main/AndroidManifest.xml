@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-
     <application
         android:name=".PuddleApp"
         android:allowBackup="true"
@@ -25,17 +24,11 @@
             </intent-filter>
         </activity>
 
-        <!--
-            The home-screen widget. It is not exported: only the system, and this app's
-            own tap intent, can reach it.
-        -->
         <receiver
             android:name=".widget.PuddleWidgetProvider"
             android:exported="false">
             <intent-filter>
-                <!-- The system's widget events: added, every 30 minutes, after a restart or an app update. -->
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <!-- The clock or the time zone changed, so the pet may be due to sleep or wake. -->
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>

@@ -1,14 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    Idle: breathe and blink. 12 frames.
-
-    The ViewFlipper shows its children one after another, forever. It runs inside the
-    launcher, so the app does not need to be running.
-
-    flipInterval is the starting speed. Android shows this layout before the app has had
-    a chance to run, so the value here must match "idle" in pet_config.json. Once the app
-    runs, it sets the speed from the config. A unit test checks the two agree.
--->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/pet_root"
     android:layout_width="match_parent"

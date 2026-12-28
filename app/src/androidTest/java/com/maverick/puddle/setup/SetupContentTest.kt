@@ -13,7 +13,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Runs on a device or emulator: it draws the real screen and looks at what is on it. */
 @RunWith(AndroidJUnit4::class)
 class SetupContentTest {
 

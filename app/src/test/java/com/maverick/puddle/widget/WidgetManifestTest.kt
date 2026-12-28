@@ -7,14 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/**
- * The widget provider only receives the events the manifest lists for it. If the two
- * drift apart, the provider's code for an event silently never runs. Nothing but this
- * test would notice.
- */
 class WidgetManifestTest {
 
-    // Unit tests run from the app module's folder, so this is the real manifest.
     private val providerEntry: String = run {
         val manifest = File("src/main/AndroidManifest.xml").readText()
         val start = manifest.indexOf("""android:name=".widget.PuddleWidgetProvider"""")
@@ -43,8 +37,6 @@ class WidgetManifestTest {
 
     @Test
     fun `the tap action is private to the app and is not listed in the manifest`() {
-        // Taps arrive through an intent aimed directly at the provider, so they need no
-        // manifest entry. Listing one would only invite other apps to send it.
         assertTrue(PetRenderer.ACTION_PET_TAPPED !in actionsInManifest)
     }
 }

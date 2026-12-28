@@ -23,15 +23,6 @@ import androidx.compose.ui.unit.dp
 import com.maverick.puddle.R
 import com.maverick.puddle.ui.theme.PuddleTheme
 
-/**
- * The setup screen's layout. It only draws what it is given and reports the button tap.
- * It holds no state and asks Android nothing, so it can be previewed and tested alone.
- *
- * The steps for adding the widget by hand are always shown. Not every launcher can add a
- * widget from a button, and even when one can, the user may dismiss its dialog.
- *
- * @param canPinWidget whether the launcher can add a widget when asked by an app.
- */
 @Composable
 fun SetupContent(
     canPinWidget: Boolean,
@@ -48,7 +39,7 @@ fun SetupContent(
     ) {
         Image(
             painter = painterResource(R.drawable.pet_idle_0),
-            contentDescription = null, // decorative: the name follows straight after
+            contentDescription = null,
             modifier = Modifier.size(144.dp),
         )
         Text(

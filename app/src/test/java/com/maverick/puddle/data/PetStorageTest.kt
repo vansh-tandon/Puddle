@@ -18,12 +18,10 @@ class PetStorageTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    // DataStore requires this file extension.
+    // DataStore requires the .preferences_pb extension.
     private fun newFile(): File = File(folder.root, "pet_memory.preferences_pb")
 
     private val memory = PetMemory(lastTreatDay = LocalDate(2026, 11, 14), streak = 3, playfulCount = 7)
-
-    // ---- Against real DataStore, on a temporary file -----------------------------------
 
     @Test
     fun `saved memory is loaded back`() = runTest {
@@ -81,8 +79,6 @@ class PetStorageTest {
 
         assertEquals(MemoryLoad.Loaded(memory.copy(lastTreatDay = null)), storage.load())
     }
-
-    // ---- When the disk fails -------------------------------------------------------------
 
     @Test
     fun `a read that fails is reported as failed, and nothing is written`() = runTest {

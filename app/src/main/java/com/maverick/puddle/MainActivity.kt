@@ -18,13 +18,6 @@ import com.maverick.puddle.ui.theme.PuddleTheme
 import com.maverick.puddle.widget.PuddleWidgetProvider
 import com.maverick.puddle.widget.puddleLog
 
-/**
- * The app's only screen: it helps the user put the widget on the home screen.
- *
- * This activity owns the one piece of state the screen has (can the launcher add a
- * widget for us?) and the one call into Android (asking it to). [SetupContent] does the
- * drawing.
- */
 class MainActivity : ComponentActivity() {
 
     private var canPinWidget by mutableStateOf(false)
@@ -45,17 +38,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /**
-     * Checked every time the screen comes back into view, not only once. The answer can
-     * change while the app is in the background, for example if the user switches to a
-     * different launcher.
-     */
     override fun onResume() {
         super.onResume()
         canPinWidget = AppWidgetManager.getInstance(this).isRequestPinAppWidgetSupported
     }
 
-    /** Asks the launcher to show its own "add this widget" dialog. */
     private fun askLauncherToAddWidget() {
         val widget = ComponentName(this, PuddleWidgetProvider::class.java)
         val asked = AppWidgetManager.getInstance(this).requestPinAppWidget(widget, null, null)

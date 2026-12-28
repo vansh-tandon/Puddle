@@ -41,24 +41,18 @@ class PuddleConfigReaderTest {
         ),
     )
 
-    /** [validText] with one piece swapped. Fails loudly if the swap matched nothing. */
     private fun validTextWith(old: String, new: String): String {
         val changed = validText.replace(old, new)
         assertNotEquals("this swap changed nothing, so the test would test nothing", validText, changed)
         return changed
     }
 
-    // ---- The file that ships in the app ---------------------------------------------------
-
     @Test
     fun `the bundled config file is valid`() {
-        // Unit tests run from the app module's folder, so this is the real file.
         val bundled = File("src/main/assets/${ConfigLoader.BUNDLED_CONFIG_FILE}").readText()
 
         assertEquals(ConfigLoad.Loaded(validConfig), PuddleConfigReader.read(bundled))
     }
-
-    // ---- Both halves ------------------------------------------------------------------------
 
     @Test
     fun `a valid config loads both halves`() {

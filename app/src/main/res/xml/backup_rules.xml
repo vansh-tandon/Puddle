@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    The same rule as data_extraction_rules.xml, in the older form that Android 8 to 11
-    read: only the pet's memory is backed up.
--->
 <full-backup-content>
     <include domain="file" path="datastore/pet_memory.preferences_pb" />
 </full-backup-content>

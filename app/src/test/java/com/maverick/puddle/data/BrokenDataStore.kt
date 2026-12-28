@@ -8,12 +8,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import java.io.IOException
 
-/**
- * A DataStore whose disk is failing. Used by tests to stand in for a real disk error.
- *
- * Writes always fail. Reads fail too, unless [readsWork] is true, in which case the store
- * looks empty.
- */
 class BrokenDataStore(private val readsWork: Boolean = false) : DataStore<Preferences> {
 
     var writeAttempts = 0

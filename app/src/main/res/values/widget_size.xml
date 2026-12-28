@@ -1,42 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    The widget's size limits, in one place. puddle_widget_info.xml points here.
-    The default size on Android 12 and later (targetCellWidth/Height, 2 x 2 cells) is a cell
-    count, not a dp size, and stays in puddle_widget_info.xml.
-
-    Why not pet_config.json: Android reads these from the widget metadata when the app is
-    installed, before any app code runs, so the config (or Firebase later) cannot change
-    them. Changing a value here needs a new release.
-
-    Android takes sizes in dp, not in home-screen cells, and cells differ by device. The
-    Pixel launcher (Launcher3, LauncherAppWidgetProviderInfo.initSpans) turns a dp value
-    into cells by rounding up:
-        cells = ceil((size + widget padding + gap) / (cell + gap))
-    for each screen shape it supports (portrait, landscape, both screens of a foldable).
-    For the maximum sizes it keeps the smallest result; for the minimum sizes, the largest.
-    The values below assume a widget padding of 0, which matched every size measured on
-    the phone and tablet emulators. On the Pixel 9 emulator a cell is
-    78 x 104 dp with 16 dp gaps (portrait, 4 columns x 5 rows).
-
-    Tablets: values-sw600dp/widget_size.xml overrides only the values that differ.
-    WidgetSizeTest checks this file and every such override.
--->
 <resources>
-    <!-- Default size on Android 8 to 11 (12+ uses targetCellWidth/Height: 2 x 2 cells). -->
     <dimen name="widget_min_width">110dp</dimen>
     <dimen name="widget_min_height">110dp</dimen>
 
-    <!-- Smallest size the user can shrink it to: 1 x 1 cell. -->
     <dimen name="widget_min_resize_width">50dp</dimen>
     <dimen name="widget_min_resize_height">50dp</dimen>
 
-    <!--
-        Largest size the user can stretch it to: about 4 x 4 cells (Android 12 and later;
-        older launchers ignore these). Measured exactly 4 x 4 on the Pixel 9 emulator.
-        Height: 420dp is over 3 phone rows (344dp) and within 4 (464dp), so it rounds to
-        4 rows. Width: the Pixel 9 has only 4 columns, so 500dp is held to 4 there; on a
-        launcher with 5 columns or wide landscape cells the result may differ (not tested).
-    -->
+    <!-- About 4 x 4 cells on a Pixel 9. -->
     <dimen name="widget_max_resize_width">500dp</dimen>
     <dimen name="widget_max_resize_height">420dp</dimen>
 </resources>

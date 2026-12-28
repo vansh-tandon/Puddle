@@ -10,7 +10,6 @@ import kotlin.test.assertEquals
 
 class PetRulesTest {
 
-    // Sleeps 22:00 to 07:00, treats on, playful reactions in the usual order.
     private val config = BehaviourConfig(
         sleep = SleepWindow(from = LocalTime(22, 0), until = LocalTime(7, 0)),
         treatsEnabled = true,
@@ -20,10 +19,7 @@ class PetRulesTest {
     private fun november(day: Int, hour: Int, minute: Int = 0) = LocalDateTime(2026, 11, day, hour, minute)
     private fun november(day: Int) = LocalDate(2026, 11, day)
 
-    /** A pet that already had its treat on the 14th. */
     private val treatedOnThe14th = PetMemory(lastTreatDay = november(14), streak = 3, playfulCount = 0)
-
-    // ---- Resting: idle or sleeping ----------------------------------------------------
 
     @Test
     fun sleepsInsideAWindowThatCrossesMidnight() {
@@ -53,8 +49,6 @@ class PetRulesTest {
         assertEquals(PetActivity.Idle, PetRules.activityAt(sleepless, november(14, 23, 0)))
     }
 
-    // ---- Pet day ------------------------------------------------------------------------
-
     @Test
     fun petDayStartsAtTheWakeTime() {
         assertEquals(november(14), PetRules.petDayAt(config, november(15, 6, 30)))
@@ -62,8 +56,6 @@ class PetRulesTest {
         assertEquals(november(15), PetRules.petDayAt(config, november(15, 23, 59)))
         assertEquals(november(15), PetRules.petDayAt(config, november(16, 0, 30)))
     }
-
-    // ---- Tap: asleep --------------------------------------------------------------------
 
     @Test
     fun tapWhileAsleepIsGrumpyAndChangesNothing() {
@@ -80,8 +72,6 @@ class PetRulesTest {
 
         assertEquals(PetReaction.Treat, morning.reaction)
     }
-
-    // ---- Tap: treat ---------------------------------------------------------------------
 
     @Test
     fun firstTapEverIsATreatAndStartsTheStreak() {
@@ -117,14 +107,13 @@ class PetRulesTest {
 
     @Test
     fun noSecondTreatJustAfterMidnightWhenThePetIsStillAwake() {
-        // Sleeps 01:00 to 08:00, so the pet is awake across midnight.
         val nightOwl = config.copy(sleep = SleepWindow(LocalTime(1, 0), LocalTime(8, 0)))
 
         val beforeMidnight = PetRules.onTap(nightOwl, PetMemory(), november(14, 23, 50))
         val afterMidnight = PetRules.onTap(nightOwl, beforeMidnight.memory, november(15, 0, 10))
 
         assertEquals(PetReaction.Treat, beforeMidnight.reaction)
-        assertEquals(PetReaction.Bounce, afterMidnight.reaction) // still the pet day of the 14th
+        assertEquals(PetReaction.Bounce, afterMidnight.reaction)
     }
 
     @Test
@@ -148,8 +137,6 @@ class PetRulesTest {
         assertEquals(1, first.memory.streak)
         assertEquals(PetReaction.Bounce, second.reaction)
     }
-
-    // ---- Tap: playful reactions ---------------------------------------------------------
 
     @Test
     fun playfulReactionsTakeTurnsInTheConfiguredOrder() {
@@ -176,7 +163,6 @@ class PetRulesTest {
 
     @Test
     fun treatAndGrumpyTapsDoNotDisturbTheTurnOrder() {
-        // Bounce on the 14th, a grumpy tap at night, a treat on the 15th: Wobble is still next.
         val bounce = PetRules.onTap(config, treatedOnThe14th, november(14, 12, 0))
         val grumpy = PetRules.onTap(config, bounce.memory, november(14, 23, 0))
         val treat = PetRules.onTap(config, grumpy.memory, november(15, 9, 0))
@@ -187,8 +173,6 @@ class PetRulesTest {
         assertEquals(PetReaction.Treat, treat.reaction)
         assertEquals(PetReaction.Wobble, next.reaction)
     }
-
-    // ---- Tap when memory could not be read ----------------------------------------------
 
     @Test
     fun withoutMemoryAnAwakePetGivesTheFirstPlayfulReaction() {

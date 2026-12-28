@@ -17,8 +17,6 @@ class AndroidTimingTest {
 
     private fun withFrames(change: FrameMillis.() -> FrameMillis) = valid.copy(frameMillis = valid.frameMillis.change())
 
-    // ---- Looking up a frame time ---------------------------------------------------------
-
     @Test
     fun `every animation has its own frame time`() {
         val frames = valid.frameMillis
@@ -31,8 +29,6 @@ class AndroidTimingTest {
         assertEquals(128, frames.of(PetReaction.Treat))
         assertEquals(150, frames.of(PetReaction.Grumpy))
     }
-
-    // ---- Checking the values -------------------------------------------------------------
 
     @Test
     fun `valid timing has no problem`() {
@@ -88,8 +84,6 @@ class AndroidTimingTest {
         assertEquals(TimingProblem.IgnoreWindowOutOfRange, AndroidTimingValidation.problemWith(valid.copy(ignoreTapsAfterReactionMillis = -1)))
         assertEquals(TimingProblem.IgnoreWindowOutOfRange, AndroidTimingValidation.problemWith(valid.copy(ignoreTapsAfterReactionMillis = 2001)))
     }
-
-    // ---- Reading the android section -----------------------------------------------------
 
     @Test
     fun `the android section is read, and other sections are ignored`() {

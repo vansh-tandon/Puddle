@@ -24,8 +24,6 @@ class PetInteractorTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    // Sleeps 22:00 to 07:00. Idle 250 ms per frame, sleeping 600, playful 125, grumpy 150.
-    // Return margin 100 ms, tap-ignore window 100 ms.
     private val configText = """
         {
           "schemaVersion": 1,
@@ -45,13 +43,10 @@ class PetInteractorTest {
     private val noon = LocalDateTime(2026, 11, 14, 12, 0)
     private val night = LocalDateTime(2026, 11, 14, 23, 0)
 
-    /** Real storage, on a temporary file. */
     private fun newStorage() = PetStorage(petMemoryDataStore(File(folder.root, "pet_memory.preferences_pb")))
 
     private fun interactor(storage: PetStorage, text: String = configText) =
         PetInteractor(ConfigSource { PuddleConfigReader.read(text) }, storage, TapGate())
-
-    // ---- Resting ------------------------------------------------------------------------
 
     @Test
     fun `during the day the pet is idle, at the idle speed from the config`() {
@@ -70,8 +65,6 @@ class PetInteractorTest {
         assertNull(badBehaviour.restingScene(noon))
     }
 
-    // ---- Taps: deciding and remembering -------------------------------------------------
-
     @Test
     fun `the first tap of a new pet is a treat, and it is remembered`() = runTest {
         val storage = newStorage()
@@ -89,7 +82,7 @@ class PetInteractorTest {
     fun `later taps are playful and take turns, and the turn is remembered`() = runTest {
         val storage = newStorage()
         val interactor = interactor(storage)
-        interactor.onTap(noon, elapsedMillis = 10_000) // the treat
+        interactor.onTap(noon, elapsedMillis = 10_000)
 
         val second = interactor.onTap(noon, elapsedMillis = 20_000)
         val third = interactor.onTap(noon, elapsedMillis = 30_000)
@@ -109,15 +102,13 @@ class PetInteractorTest {
         assertEquals(MemoryLoad.NothingSaved, storage.load())
     }
 
-    // ---- Taps: when the disk fails ------------------------------------------------------
-
     @Test
     fun `when memory cannot be read, the pet gives a plain reaction and writes nothing`() = runTest {
         val disk = BrokenDataStore()
 
         val scene = interactor(PetStorage(disk)).onTap(noon, elapsedMillis = 10_000)
 
-        assertEquals(PetReaction.Bounce, scene?.reaction) // not a treat: we cannot know one is owed
+        assertEquals(PetReaction.Bounce, scene?.reaction)
         assertEquals(0, disk.writeAttempts)
     }
 
@@ -138,8 +129,6 @@ class PetInteractorTest {
         assertEquals(1, disk.writeAttempts)
     }
 
-    // ---- Taps: the ignore window --------------------------------------------------------
-
     @Test
     fun `a tap queued behind the last reaction is dropped, and does not use up the treat`() = runTest {
         val storage = newStorage()
@@ -154,8 +143,6 @@ class PetInteractorTest {
         val afterTheWindow = interactor.onTap(noon, elapsedMillis = 10_100)
         assertEquals(PetReaction.Treat, afterTheWindow?.reaction)
     }
-
-    // ---- Taps: a bad config -------------------------------------------------------------
 
     @Test
     fun `a rejected config ignores the tap and saves nothing`() = runTest {

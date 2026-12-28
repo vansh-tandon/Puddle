@@ -1,11 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    What Android may copy off this phone, on Android 12 and later: into the user's own
-    cloud backup, and straight to a new phone during setup.
-
-    Only the pet's memory is listed, so a restored or new phone keeps the treat streak.
-    Anything the app stores later stays on the phone unless it is added here on purpose.
--->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="file" path="datastore/pet_memory.preferences_pb" />

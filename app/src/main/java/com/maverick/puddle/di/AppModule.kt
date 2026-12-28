@@ -14,16 +14,13 @@ import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
-/** Everything the Android app can hand out to the classes that need it. */
 val appModule = module {
-    // The config file that ships in the app.
     singleOf(::ConfigLoader) { bind<ConfigSource>() }
 
-    // The pet's memory. There must be only one DataStore for the file, so it is a single.
+    // DataStore allows only one instance per file.
     single<DataStore<Preferences>> { petMemoryDataStore(androidContext().preferencesDataStoreFile("pet_memory")) }
     singleOf(::PetStorage)
 
-    // The tap gate remembers when the last reaction ended, so it must outlive one event.
     singleOf(::TapGate)
 
     singleOf(::PetInteractor)

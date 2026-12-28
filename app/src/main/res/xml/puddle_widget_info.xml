@@ -1,14 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    Tells the launcher how to offer the widget: a 2x2 default size, resizable from 1x1 to
-    about 4x4, starting on the idle animation. The sizes live in values/widget_size.xml.
-
-    updatePeriodMillis is 30 minutes, the shortest interval Android allows. Android reads
-    it from this file, so it cannot come from the config.
-
-    The widget picker shows previewLayout on Android 12 and later. Older versions cannot
-    show a layout there, so they show previewImage: the pet's resting frame, standing still.
--->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_description"
     android:initialLayout="@layout/pet_idle"

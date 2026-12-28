@@ -1,7 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.kotlin.serialization) // reads the Android part of the config file
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -22,7 +22,6 @@ android {
 
     buildTypes {
         release {
-            // Shrinks and optimises the whole app, libraries included, and drops unused resources.
             optimization {
                 enable = true
             }
@@ -37,10 +36,7 @@ android {
     }
 }
 
-// Some unit tests read these files straight from disk, to check that the layouts, the widget
-// metadata and sizes, the animation table, the config file and the manifest agree with the code.
-// Declaring them as inputs makes Gradle run those tests again whenever one of the files changes;
-// without it a broken value could pass on an old, cached result.
+// Some unit tests read these files from disk, so a change to them must rerun the tests.
 tasks.withType<Test>().configureEach {
     inputs.dir("src/main/res")
     inputs.dir("src/main/assets")

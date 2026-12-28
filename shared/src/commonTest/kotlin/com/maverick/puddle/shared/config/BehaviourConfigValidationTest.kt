@@ -47,7 +47,6 @@ class BehaviourConfigValidationTest {
 
     @Test
     fun aConfigReadFromJsonAlsoGoesThroughThisCheck() {
-        // "treat" is a name the reader knows, so reading succeeds. The check then rejects it.
         val text = """
             {
               "schemaVersion": 1,

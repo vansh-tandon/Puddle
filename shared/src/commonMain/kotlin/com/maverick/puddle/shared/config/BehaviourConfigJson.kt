@@ -5,30 +5,11 @@ import kotlinx.datetime.LocalTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** The result of reading a config from JSON text. */
 sealed interface ParsedBehaviourConfig {
     data class Success(val config: BehaviourConfig) : ParsedBehaviourConfig
     data class Failure(val problem: ConfigProblem) : ParsedBehaviourConfig
 }
 
-/**
- * Reads the `behaviour` section of the config file.
- *
- * This only turns text into a [BehaviourConfig]. Whether that config makes sense is
- * decided afterwards by [BehaviourConfigValidation].
- *
- * The file looks like this. Sections this module does not know, such as `android`,
- * are ignored:
- *
- *     {
- *       "schemaVersion": 1,
- *       "behaviour": {
- *         "sleep": { "from": "22:00", "until": "07:00" },
- *         "treat": { "enabled": true },
- *         "tapReactions": ["bounce", "wobble", "spin"]
- *       }
- *     }
- */
 object BehaviourConfigJson {
 
     const val SUPPORTED_SCHEMA_VERSION = 1
@@ -49,8 +30,6 @@ object BehaviourConfigJson {
         val file = try {
             json.decodeFromString<ConfigFileDto>(text)
         } catch (e: IllegalArgumentException) {
-            // The JSON library reports every reading failure (not JSON, a missing key,
-            // a wrong type) as a kind of IllegalArgumentException.
             return ParsedBehaviourConfig.Failure(ConfigProblem.MalformedJson)
         }
         if (file.schemaVersion != SUPPORTED_SCHEMA_VERSION) {
@@ -77,21 +56,17 @@ object BehaviourConfigJson {
         )
     }
 
-    /** Accepts exactly HH:MM, such as "07:00". Returns null for anything else. */
     private fun parseTime(text: String): LocalTime? {
         if (!timeFormat.matches(text)) return null
         return try {
             LocalTime.parse(text)
         } catch (e: IllegalArgumentException) {
-            null // the right shape, but not a real time, such as "25:00"
+            null
         }
     }
 }
 
-// The shape of the JSON file. These classes exist only to be read from JSON.
-//
-// No field has a default value. A missing key is therefore an error, and no behaviour
-// value can hide in this code instead of being written in the config.
+// No defaults on purpose: a missing key must fail instead of falling back to a value in code.
 
 @Serializable
 private data class ConfigFileDto(

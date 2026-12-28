@@ -1,12 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    The app icon's picture: the pet's resting frame, reused as it is.
-
-    Android may crop an icon to a circle, so the picture has to stay inside the middle
-    of the layer. The insets shrink the frame to fit there. They are uneven because the
-    pet sits low in its frame, to leave room above it for jumping; the larger bottom
-    inset lifts it back to the middle of the icon.
--->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/pet_idle_0"
     android:insetBottom="26.5%"

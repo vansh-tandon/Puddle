@@ -28,8 +28,6 @@ class BehaviourConfigJsonTest {
     private fun problemIn(text: String): ConfigProblem? =
         (BehaviourConfigJson.parse(text) as? ParsedBehaviourConfig.Failure)?.problem
 
-    // ---- Reading a good file ------------------------------------------------------------
-
     @Test
     fun readsAValidConfig() {
         assertEquals(ParsedBehaviourConfig.Success(validConfig), BehaviourConfigJson.parse(validText))
@@ -68,8 +66,6 @@ class BehaviourConfigJsonTest {
         )
     }
 
-    // ---- Text that cannot be read -------------------------------------------------------
-
     @Test
     fun rejectsTextThatIsNotJson() {
         assertEquals(ConfigProblem.MalformedJson, problemIn("not json at all"))
@@ -98,8 +94,6 @@ class BehaviourConfigJsonTest {
         assertEquals(ConfigProblem.MalformedJson, problemIn(validText.replace(""""enabled": true""", """"enabled": "yes"""")))
         assertEquals(ConfigProblem.MalformedJson, problemIn(validText.replace("""["bounce", "wobble", "spin"]""", """"bounce"""")))
     }
-
-    // ---- Text that reads, but holds a bad value -----------------------------------------
 
     @Test
     fun rejectsASchemaVersionItDoesNotUnderstand() {
