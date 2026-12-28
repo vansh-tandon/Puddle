@@ -68,6 +68,7 @@ class WidgetManifestTest {
             Pet.Puddle to "com.maverick.puddle.widget.PuddleWidgetProvider",
             Pet.Mint to "com.maverick.puddle.widget.MintWidgetProvider",
             Pet.Lava to "com.maverick.puddle.widget.LavaWidgetProvider",
+            Pet.Biscuit to "com.maverick.puddle.widget.BiscuitWidgetProvider",
         )
 
         assertEquals(releasedNames, Pet.entries.associateWith { it.provider.name })

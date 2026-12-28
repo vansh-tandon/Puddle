@@ -108,7 +108,7 @@ class PetStorageTest {
 
     @Test
     fun `each pet still has the storage prefix its saved memory is under`() {
-        val releasedPrefixes = mapOf(Pet.Puddle to "", Pet.Mint to "mint_", Pet.Lava to "lava_")
+        val releasedPrefixes = mapOf(Pet.Puddle to "", Pet.Mint to "mint_", Pet.Lava to "lava_", Pet.Biscuit to "biscuit_")
 
         assertEquals(releasedPrefixes, Pet.entries.associateWith { it.storagePrefix })
     }

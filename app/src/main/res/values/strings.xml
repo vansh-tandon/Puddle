@@ -4,11 +4,13 @@
     <string name="pet_puddle">Puddle</string>
     <string name="pet_mint">Mint</string>
     <string name="pet_lava">Lava</string>
+    <string name="pet_biscuit">Biscuit</string>
 
     <string name="widget_description">A small pet that lives on your home screen.</string>
     <string name="widget_content_description">Puddle, your pet</string>
     <string name="mint_content_description">Mint, your pet</string>
     <string name="lava_content_description">Lava, your pet</string>
+    <string name="biscuit_content_description">Biscuit, your pet</string>
 
     <string name="setup_intro">Small pets that live on your home screen. Add one, then tap it to play.</string>
     <string name="setup_add_widget">Add %1$s to home screen</string>

@@ -69,4 +69,19 @@ enum class Pet(
             grumpy = R.layout.pet_lava_reaction_grumpy,
         ),
     ),
+    Biscuit(
+        displayName = R.string.pet_biscuit,
+        portrait = R.drawable.pet_biscuit_idle_0,
+        provider = BiscuitWidgetProvider::class.java,
+        storagePrefix = "biscuit_",
+        layouts = PetLayouts(
+            idle = R.layout.pet_biscuit_idle,
+            sleeping = R.layout.pet_biscuit_sleeping,
+            bounce = R.layout.pet_biscuit_reaction_bounce,
+            wobble = R.layout.pet_biscuit_reaction_wobble,
+            spin = R.layout.pet_biscuit_reaction_spin,
+            treat = R.layout.pet_biscuit_reaction_treat,
+            grumpy = R.layout.pet_biscuit_reaction_grumpy,
+        ),
+    ),
 }
