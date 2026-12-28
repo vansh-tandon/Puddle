@@ -1,4 +1,6 @@
-"""Draws the pet and writes its frames, reaction layouts and tools/art-preview.html.
+"""Draws the pets and writes their frames, layouts and tools/art-preview.html.
+
+Puddle's idle and sleeping layouts are written by hand; the other pets' are copies of them.
 
 Usage: python3 tools/make_pet_frames.py
 """
@@ -9,6 +11,7 @@ import math
 import pathlib
 import re
 import urllib.parse
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -24,14 +27,10 @@ HEIGHT = 52
 
 PADDING_FRAMES = 8
 
-BODY_TOP, BODY_MIDDLE, BODY_BOTTOM = "#BDF3F8", "#5CCBE0", "#2C97C7"
-OUTLINE = "#17658F"
 INK = "#0F2A3A"
 WHITE = "#FFFFFF"
 BLUSH = "#FF8FA6"
 MOUTH_INSIDE = "#8A2F45"
-WATER = "#3AA7CF"
-SHADOW = "#0F3A55"
 SPARKLE = "#FFD95A"
 
 
@@ -60,6 +59,16 @@ class Shape:
     stroke_width: float = 0.0
     stroke_alpha: float = 1.0
     gradient: tuple[float, float] | None = None
+    gradient_colours: tuple[str, str, str] | None = None
+
+
+@dataclass(frozen=True)
+class Look:
+    body: tuple[str, str, str]
+    outline: str
+    pool: str
+    shadow: str
+    topper: Callable[[Pose, str], list[Shape]] | None = None
 
 
 def on_canvas(x, y):
@@ -104,25 +113,27 @@ def turned(x, turn):
     return FACE_RADIUS * math.sin(angle), math.cos(angle) / math.cos(at_rest)
 
 
-def draw(pose):
+def draw(pose, look):
     body = on_body(pose)
-    return ground(pose) + body_shapes(body) + shine(body) + face(pose, body) + extras(pose, body)
+    topper = look.topper(pose, look.outline) if look.topper else []
+    return (ground(pose, look) + topper + body_shapes(body, look) + shine(body) + face(pose, body)
+            + extras(pose, body, look))
 
 
-def ground(pose):
+def ground(pose, look):
     nearness = 1 - pose.lift / 60
     shapes = [
-        Shape(ellipse(on_canvas, CENTRE, GROUND + 2, 35, 5), fill=WATER, fill_alpha=0.38),
+        Shape(ellipse(on_canvas, CENTRE, GROUND + 2, 35, 5), fill=look.pool, fill_alpha=0.38),
         Shape(ellipse(on_canvas, CENTRE, GROUND + 2, 27 * pose.wide * nearness, 3.4 * nearness),
-              fill=SHADOW, fill_alpha=0.30),
+              fill=look.shadow, fill_alpha=0.30),
     ]
     if pose.ripple:
         ring = ellipse(on_canvas, CENTRE, GROUND + 2, 35 + 9 * pose.ripple, 5 + 1.6 * pose.ripple)
-        shapes.append(line(WATER, ring, width=1.4, alpha=0.8 * (1 - pose.ripple)))
+        shapes.append(line(look.pool, ring, width=1.4, alpha=0.8 * (1 - pose.ripple)))
     return shapes
 
 
-def body_shapes(body):
+def body_shapes(body, look):
     # Shading and outline are separate shapes: the Android 16 launcher dropped the outline
     # of a path that also had a gradient fill.
     dome = path(
@@ -136,7 +147,7 @@ def body_shapes(body):
         ("Z",),
     )
     top, bottom = body(0, HEIGHT)[1], body(0, 0)[1]
-    return [Shape(dome, gradient=(top, bottom)), line(OUTLINE, dome)]
+    return [Shape(dome, gradient=(top, bottom), gradient_colours=look.body), line(look.outline, dome)]
 
 
 def shine(body):
@@ -204,7 +215,7 @@ def mouth(kind, body, x, narrow):
     raise ValueError(f"unknown mouth: {kind}")
 
 
-def extras(pose, body):
+def extras(pose, body, look):
     shapes = []
     bubble_x, bubble_y = body(13, 9)
     if pose.bubble:
@@ -226,7 +237,7 @@ def extras(pose, body):
             for reach, height, size in ((39 + 5 * p, 6 + 30 * p - 34 * p * p, 2.4), (37 + 9 * p, 14 + 34 * p - 38 * p * p, 1.7)):
                 r = size * (1 - 0.4 * p)
                 droplet = ellipse(on_canvas, CENTRE + side * reach, GROUND - height, r, r * 1.2)
-                shapes.append(Shape(droplet, fill=BODY_MIDDLE, stroke=OUTLINE, stroke_width=0.9))
+                shapes.append(Shape(droplet, fill=look.body[1], stroke=look.outline, stroke_width=0.9))
     if pose.sparkle:
         grown = math.sin(math.pi * pose.sparkle)
         for cx, cy, size in ((15, 30, 5.5), (81, 22, 6.5), (71, 9, 4)):
@@ -236,6 +247,40 @@ def extras(pose, body):
             shapes.append(Shape(star, fill=SPARKLE, stroke=WHITE, stroke_width=0.6))
     return shapes
 
+
+# Nothing may rise more than 10 above HEIGHT, or the highest jump leaves the canvas.
+def on_head(pose):
+    body, facing = on_body(pose), math.cos(math.radians(pose.turn))
+    narrow = math.copysign(max(abs(facing), 0.3), facing)
+    return lambda x, y: body(x * narrow, y)
+
+
+def leaves(pose, outline):
+    head = on_head(pose)
+    left = path(head, ("M", (0, 54)), ("Q", (-3, 62), (-12, 61)), ("Q", (-10, 52.5), (0, 54)), ("Z",))
+    right = path(head, ("M", (0, 54)), ("Q", (3, 60.5), (10, 59)), ("Q", (8, 52.5), (0, 54)), ("Z",))
+    stem = path(head, ("M", (0, 50)), ("L", (0, 54.5)))
+    return [
+        line(outline, stem, width=2.2),
+        Shape(left, fill="#3FA65A", stroke=outline, stroke_width=1.4),
+        Shape(right, fill="#63C274", stroke=outline, stroke_width=1.4),
+    ]
+
+
+def flame(pose, outline):
+    head = on_head(pose)
+    outer = path(head, ("M", (-6, 46)), ("C", (-13, 52), (-9, 56), (-6.5, 58)), ("C", (-6, 56), (-5, 55.5), (-4, 55)),
+                 ("C", (-4, 59), (-1, 61), (4, 62)), ("C", (2.5, 59), (4, 57.5), (6, 56)), ("C", (10, 53), (10, 49), (6, 46)), ("Z",))
+    inner = path(head, ("M", (-3, 46)), ("C", (-6, 52), (-1, 54), (0, 58)), ("C", (2.5, 56), (6, 52), (3.5, 46)), ("Z",))
+    return [Shape(outer, fill="#FFA31F", stroke=outline, stroke_width=1.1), Shape(inner, fill="#FFE98A")]
+
+
+PUDDLE = Look(body=("#BDF3F8", "#5CCBE0", "#2C97C7"), outline="#17658F", pool="#3AA7CF", shadow="#0F3A55")
+
+OTHER_PETS = {
+    "mint": Look(body=("#E2FBD8", "#92E3A0", "#43B374"), outline="#1F6E49", pool="#4FBF86", shadow="#0F4530", topper=leaves),
+    "lava": Look(body=("#FFB37A", "#F8683F", "#C42A27"), outline="#7A1A1E", pool="#EE5B35", shadow="#4A110E", topper=flame),
+}
 
 FRAMES: dict[str, Pose] = {}
 
@@ -335,12 +380,13 @@ def android_path(shape):
     if not shape.gradient:
         return f"    <path {' '.join(attributes)} />"
     top, bottom = shape.gradient
+    top_colour, middle_colour, bottom_colour = shape.gradient_colours
     return f"""    <path {' '.join(attributes)}>
         <aapt:attr name="android:fillColor">
             <gradient android:type="linear" android:startX="{CENTRE}" android:startY="{top:.2f}" android:endX="{CENTRE}" android:endY="{bottom:.2f}">
-                <item android:offset="0" android:color="{BODY_TOP}" />
-                <item android:offset="0.5" android:color="{BODY_MIDDLE}" />
-                <item android:offset="1" android:color="{BODY_BOTTOM}" />
+                <item android:offset="0" android:color="{top_colour}" />
+                <item android:offset="0.5" android:color="{middle_colour}" />
+                <item android:offset="1" android:color="{bottom_colour}" />
             </gradient>
         </aapt:attr>
     </path>"""
@@ -361,9 +407,15 @@ def android_vector(shapes):
 """
 
 
+def for_pet(pet, puddles_name):
+    return puddles_name.replace("pet_", f"pet_{pet}_", 1)
+
+
 def write_frames():
     for name, pose in FRAMES.items():
-        (DRAWABLE / f"{name}.xml").write_text(android_vector(draw(pose)))
+        (DRAWABLE / f"{name}.xml").write_text(android_vector(draw(pose, PUDDLE)))
+        for pet, look in OTHER_PETS.items():
+            (DRAWABLE / f"{for_pet(pet, name)}.xml").write_text(android_vector(draw(pose, look)))
 
 
 def write_reaction_layout(name, frame_names, resting_frame):
@@ -394,6 +446,19 @@ def write_reaction_layout(name, frame_names, resting_frame):
 """)
 
 
+def write_other_pets_layouts():
+    puddles = [LAYOUT / "pet_idle.xml", LAYOUT / "pet_sleeping.xml"]
+    puddles += [LAYOUT / f"pet_reaction_{name}.xml" for name, *_ in REACTIONS]
+    for file in puddles:
+        for pet in OTHER_PETS:
+            text = file.read_text()
+            if "<!-- Generated" not in text:
+                text = text.replace("?>\n", "?>\n<!-- Generated by tools/make_pet_frames.py. -->\n", 1)
+            text = text.replace("@drawable/pet_", f"@drawable/pet_{pet}_")
+            text = text.replace("@string/widget_content_description", f"@string/{pet}_content_description")
+            (LAYOUT / f"{for_pet(pet, file.name)}").write_text(text)
+
+
 def svg(name, shapes):
     parts = []
     for shape in shapes:
@@ -406,23 +471,29 @@ def svg(name, shapes):
                            f'stroke-opacity="{shape.stroke_alpha:.2f}"', 'stroke-linecap="round"', 'stroke-linejoin="round"']
         if shape.gradient:
             top, bottom = shape.gradient
+            top_colour, middle_colour, bottom_colour = shape.gradient_colours
             parts.append(
                 f'<linearGradient id="{name}-body" gradientUnits="userSpaceOnUse" x1="{CENTRE}" y1="{top:.2f}" x2="{CENTRE}" y2="{bottom:.2f}">'
-                f'<stop offset="0" stop-color="{BODY_TOP}"/><stop offset="0.5" stop-color="{BODY_MIDDLE}"/>'
-                f'<stop offset="1" stop-color="{BODY_BOTTOM}"/></linearGradient>')
+                f'<stop offset="0" stop-color="{top_colour}"/><stop offset="0.5" stop-color="{middle_colour}"/>'
+                f'<stop offset="1" stop-color="{bottom_colour}"/></linearGradient>')
         parts.append(f"<path {' '.join(attributes)}/>")
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {SIZE} {SIZE}">{"".join(parts)}</svg>'
 
 
 def write_preview():
-    images = {name: "data:image/svg+xml," + urllib.parse.quote(svg(name, draw(pose))) for name, pose in FRAMES.items()}
     titles = {"idle": "Idle", "sleeping": "Sleeping", "bounce": "Bounce", "wobble": "Wobble",
               "spin": "Spin", "treat": "Treat", "grumpy": "Grumpy (tapped while asleep)"}
-    animations = []
-    for key, title in titles.items():
-        file = LAYOUT / (f"pet_{key}.xml" if key in ("idle", "sleeping") else f"pet_reaction_{key}.xml")
-        animations.append({"title": title, "millis": FRAME_MILLIS[key],
-                           "frames": re.findall(r"@drawable/(\w+)", file.read_text())})
+    images, animations = {}, []
+    for pet, look in {"puddle": PUDDLE, **OTHER_PETS}.items():
+        def named(puddles_name):
+            return puddles_name if pet == "puddle" else for_pet(pet, puddles_name)
+
+        for name, pose in FRAMES.items():
+            images[named(name)] = "data:image/svg+xml," + urllib.parse.quote(svg(named(name), draw(pose, look)))
+        for key, title in titles.items():
+            file = LAYOUT / named(f"pet_{key}.xml" if key in ("idle", "sleeping") else f"pet_reaction_{key}.xml")
+            animations.append({"title": f"{pet.capitalize()}: {title}", "millis": FRAME_MILLIS[key],
+                               "frames": re.findall(r"@drawable/(\w+)", file.read_text())})
     PREVIEW.write_text(PREVIEW_PAGE.replace("/*IMAGES*/", json.dumps(images)).replace("/*ANIMATIONS*/", json.dumps(animations)))
 
 
@@ -494,5 +565,6 @@ if __name__ == "__main__":
     write_frames()
     for reaction in REACTIONS:
         write_reaction_layout(*reaction)
+    write_other_pets_layouts()
     write_preview()
-    print(f"frames: {len(FRAMES)} | reaction layouts: {len(REACTIONS)} | preview: {PREVIEW.relative_to(ROOT)}")
+    print(f"pets: {1 + len(OTHER_PETS)} | frames each: {len(FRAMES)} | preview: {PREVIEW.relative_to(ROOT)}")

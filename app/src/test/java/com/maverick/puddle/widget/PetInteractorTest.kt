@@ -69,12 +69,12 @@ class PetInteractorTest {
     fun `the first tap of a new pet is a treat, and it is remembered`() = runTest {
         val storage = newStorage()
 
-        val scene = interactor(storage).onTap(noon, elapsedMillis = 10_000)
+        val scene = interactor(storage).onTap(Pet.Puddle, noon, elapsedMillis = 10_000)
 
         assertEquals(ReactionScene(PetReaction.Treat, frameMillis = 125, returnMarginMillis = 100), scene)
         assertEquals(
             MemoryLoad.Loaded(PetMemory(lastTreatDay = LocalDate(2026, 11, 14), streak = 1, playfulCount = 0)),
-            storage.load(),
+            storage.load(Pet.Puddle),
         )
     }
 
@@ -82,31 +82,44 @@ class PetInteractorTest {
     fun `later taps are playful and take turns, and the turn is remembered`() = runTest {
         val storage = newStorage()
         val interactor = interactor(storage)
-        interactor.onTap(noon, elapsedMillis = 10_000)
+        interactor.onTap(Pet.Puddle, noon, elapsedMillis = 10_000)
 
-        val second = interactor.onTap(noon, elapsedMillis = 20_000)
-        val third = interactor.onTap(noon, elapsedMillis = 30_000)
+        val second = interactor.onTap(Pet.Puddle, noon, elapsedMillis = 20_000)
+        val third = interactor.onTap(Pet.Puddle, noon, elapsedMillis = 30_000)
 
         assertEquals(PetReaction.Bounce, second?.reaction)
         assertEquals(PetReaction.Wobble, third?.reaction)
-        assertEquals(2, (storage.load() as MemoryLoad.Loaded).memory.playfulCount)
+        assertEquals(2, (storage.load(Pet.Puddle) as MemoryLoad.Loaded).memory.playfulCount)
+    }
+
+    @Test
+    fun `each pet gets its own treat and takes its own turns`() = runTest {
+        val interactor = interactor(newStorage())
+        interactor.onTap(Pet.Puddle, noon, elapsedMillis = 10_000)
+        interactor.onTap(Pet.Puddle, noon, elapsedMillis = 20_000)
+
+        val mintsFirst = interactor.onTap(Pet.Mint, noon, elapsedMillis = 30_000)
+        val mintsSecond = interactor.onTap(Pet.Mint, noon, elapsedMillis = 40_000)
+
+        assertEquals(PetReaction.Treat, mintsFirst?.reaction)
+        assertEquals(PetReaction.Bounce, mintsSecond?.reaction)
     }
 
     @Test
     fun `a tap while asleep is grumpy, at the grumpy speed, and saves nothing`() = runTest {
         val storage = newStorage()
 
-        val scene = interactor(storage).onTap(night, elapsedMillis = 10_000)
+        val scene = interactor(storage).onTap(Pet.Puddle, night, elapsedMillis = 10_000)
 
         assertEquals(ReactionScene(PetReaction.Grumpy, frameMillis = 150, returnMarginMillis = 100), scene)
-        assertEquals(MemoryLoad.NothingSaved, storage.load())
+        assertEquals(MemoryLoad.NothingSaved, storage.load(Pet.Puddle))
     }
 
     @Test
     fun `when memory cannot be read, the pet gives a plain reaction and writes nothing`() = runTest {
         val disk = BrokenDataStore()
 
-        val scene = interactor(PetStorage(disk)).onTap(noon, elapsedMillis = 10_000)
+        val scene = interactor(PetStorage(disk)).onTap(Pet.Puddle, noon, elapsedMillis = 10_000)
 
         assertEquals(PetReaction.Bounce, scene?.reaction)
         assertEquals(0, disk.writeAttempts)
@@ -114,7 +127,7 @@ class PetInteractorTest {
 
     @Test
     fun `when memory cannot be read at night, the pet is still grumpy`() = runTest {
-        val scene = interactor(PetStorage(BrokenDataStore())).onTap(night, elapsedMillis = 10_000)
+        val scene = interactor(PetStorage(BrokenDataStore())).onTap(Pet.Puddle, night, elapsedMillis = 10_000)
 
         assertEquals(PetReaction.Grumpy, scene?.reaction)
     }
@@ -123,7 +136,7 @@ class PetInteractorTest {
     fun `when memory cannot be saved, the reaction still plays`() = runTest {
         val disk = BrokenDataStore(readsWork = true)
 
-        val scene = interactor(PetStorage(disk)).onTap(noon, elapsedMillis = 10_000)
+        val scene = interactor(PetStorage(disk)).onTap(Pet.Puddle, noon, elapsedMillis = 10_000)
 
         assertEquals(PetReaction.Treat, scene?.reaction)
         assertEquals(1, disk.writeAttempts)
@@ -133,14 +146,14 @@ class PetInteractorTest {
     fun `a tap queued behind the last reaction is dropped, and does not use up the treat`() = runTest {
         val storage = newStorage()
         val interactor = interactor(storage)
-        interactor.reactionEnded(elapsedMillis = 10_000)
+        interactor.reactionEnded(Pet.Puddle, elapsedMillis = 10_000)
 
-        val queued = interactor.onTap(noon, elapsedMillis = 10_013)
+        val queued = interactor.onTap(Pet.Puddle, noon, elapsedMillis = 10_013)
 
         assertNull(queued)
-        assertEquals(MemoryLoad.NothingSaved, storage.load())
+        assertEquals(MemoryLoad.NothingSaved, storage.load(Pet.Puddle))
 
-        val afterTheWindow = interactor.onTap(noon, elapsedMillis = 10_100)
+        val afterTheWindow = interactor.onTap(Pet.Puddle, noon, elapsedMillis = 10_113)
         assertEquals(PetReaction.Treat, afterTheWindow?.reaction)
     }
 
@@ -149,7 +162,7 @@ class PetInteractorTest {
         val storage = newStorage()
         val badTiming = interactor(storage, configText.replace(""""bounce": 125""", """"bounce": 900"""))
 
-        assertNull(badTiming.onTap(noon, elapsedMillis = 10_000))
-        assertEquals(MemoryLoad.NothingSaved, storage.load())
+        assertNull(badTiming.onTap(Pet.Puddle, noon, elapsedMillis = 10_000))
+        assertEquals(MemoryLoad.NothingSaved, storage.load(Pet.Puddle))
     }
 }

@@ -15,7 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.maverick.puddle.setup.SetupContent
 import com.maverick.puddle.ui.theme.PuddleTheme
-import com.maverick.puddle.widget.PuddleWidgetProvider
+import com.maverick.puddle.widget.Pet
 import com.maverick.puddle.widget.puddleLog
 
 class MainActivity : ComponentActivity() {
@@ -43,9 +43,9 @@ class MainActivity : ComponentActivity() {
         canPinWidget = AppWidgetManager.getInstance(this).isRequestPinAppWidgetSupported
     }
 
-    private fun askLauncherToAddWidget() {
-        val widget = ComponentName(this, PuddleWidgetProvider::class.java)
+    private fun askLauncherToAddWidget(pet: Pet) {
+        val widget = ComponentName(this, pet.provider)
         val asked = AppWidgetManager.getInstance(this).requestPinAppWidget(widget, null, null)
-        puddleLog.i { "asked the launcher to add the widget: accepted=$asked" }
+        puddleLog.i { "asked the launcher to add $pet: accepted=$asked" }
     }
 }

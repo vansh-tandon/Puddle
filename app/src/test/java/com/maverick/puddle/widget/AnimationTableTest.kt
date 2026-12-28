@@ -26,14 +26,56 @@ class AnimationTableTest {
         (PuddleConfigReader.read(File("src/main/assets/${ConfigLoader.BUNDLED_CONFIG_FILE}").readText()) as ConfigLoad.Loaded).config.timing
 
     private val allAnimations: List<Triple<String, Animation, Int>> =
-        PetActivity.entries.map { Triple(it.name, AnimationTable.of(it), timing.frameMillis.of(it)) } +
-            PetReaction.entries.map { Triple(it.name, AnimationTable.of(it), timing.frameMillis.of(it)) }
+        Pet.entries.flatMap { pet ->
+            PetActivity.entries.map { Triple("$pet $it", AnimationTable.of(pet, it), timing.frameMillis.of(it)) } +
+                PetReaction.entries.map { Triple("$pet $it", AnimationTable.of(pet, it), timing.frameMillis.of(it)) }
+        }
+
+    private val allReactions: List<Pair<Pet, PetReaction>> =
+        Pet.entries.flatMap { pet -> PetReaction.entries.map { pet to it } }
 
     @Test
     fun `each animation has its own layout`() {
         val layouts = allAnimations.map { (_, animation, _) -> animation.layout }
 
         assertEquals(layouts.size, layouts.toSet().size)
+    }
+
+    @Test
+    fun `every pet plays the same frames as Puddle, drawn as itself`() {
+        for (pet in Pet.entries - Pet.Puddle) {
+            val asThisPet = "pet_${pet.name.lowercase()}_"
+
+            for (activity in PetActivity.entries) {
+                val puddles = framesIn(AnimationTable.of(Pet.Puddle, activity))
+                assertEquals("$pet $activity", puddles.map { it.replaceFirst("pet_", asThisPet) }, framesIn(AnimationTable.of(pet, activity)))
+            }
+            for (reaction in PetReaction.entries) {
+                val puddles = framesIn(AnimationTable.of(Pet.Puddle, reaction))
+                assertEquals("$pet $reaction", puddles.map { it.replaceFirst("pet_", asThisPet) }, framesIn(AnimationTable.of(pet, reaction)))
+            }
+        }
+    }
+
+    @Test
+    fun `each pet's portrait is the first frame of its own idle animation`() {
+        for (pet in Pet.entries) {
+            val portrait = R.drawable::class.java.fields.first { it.getInt(null) == pet.portrait }.name
+
+            assertEquals("$pet", framesIn(AnimationTable.of(pet, PetActivity.Idle)).first(), portrait)
+        }
+    }
+
+    @Test
+    fun `every layout is read out as its own pet`() {
+        for (pet in Pet.entries) {
+            val label = if (pet == Pet.Puddle) "widget_content_description" else "${pet.name.lowercase()}_content_description"
+            val layouts = PetActivity.entries.map { AnimationTable.of(pet, it) } + PetReaction.entries.map { AnimationTable.of(pet, it) }
+
+            for (animation in layouts) {
+                assertTrue("$pet", layoutFile(animation).contains("""android:contentDescription="@string/$label""""))
+            }
+        }
     }
 
     @Test
@@ -65,27 +107,27 @@ class AnimationTableTest {
 
     @Test
     fun `resting animations have no padding, and reactions do`() {
-        for (activity in PetActivity.entries) assertEquals("$activity", 0, AnimationTable.of(activity).paddingFrames)
-        for (reaction in PetReaction.entries) assertTrue("$reaction", AnimationTable.of(reaction).paddingFrames > 0)
+        for (activity in PetActivity.entries) assertEquals("$activity", 0, AnimationTable.of(Pet.Puddle, activity).paddingFrames)
+        for (reaction in PetReaction.entries) assertTrue("$reaction", AnimationTable.of(Pet.Puddle, reaction).paddingFrames > 0)
     }
 
     @Test
     fun `a reaction's padding repeats the first frame of the resting animation it returns to`() {
-        for (reaction in PetReaction.entries) {
-            val animation = AnimationTable.of(reaction)
+        for ((pet, reaction) in allReactions) {
+            val animation = AnimationTable.of(pet, reaction)
             val returnsTo = if (reaction == PetReaction.Grumpy) PetActivity.Sleeping else PetActivity.Idle
-            val restingPose = framesIn(AnimationTable.of(returnsTo)).first()
+            val restingPose = framesIn(AnimationTable.of(pet, returnsTo)).first()
 
             val padding = framesIn(animation).takeLast(animation.paddingFrames)
 
-            assertEquals("padding for $reaction", List(animation.paddingFrames) { restingPose }, padding)
+            assertEquals("padding for $pet $reaction", List(animation.paddingFrames) { restingPose }, padding)
         }
     }
 
     @Test
     fun `the padding outlasts the return margin, with room to spare`() {
         for (reaction in PetReaction.entries) {
-            val paddingMillis = AnimationTable.of(reaction).paddingFrames * timing.frameMillis.of(reaction)
+            val paddingMillis = AnimationTable.of(Pet.Puddle, reaction).paddingFrames * timing.frameMillis.of(reaction)
 
             assertTrue("padding for $reaction is $paddingMillis ms", paddingMillis >= 300)
             assertTrue("padding for $reaction is $paddingMillis ms", paddingMillis >= timing.returnMarginMillis + 200)
@@ -98,7 +140,7 @@ class AnimationTableTest {
         val longestMargin = AndroidTimingValidation.returnMarginRange.last
 
         for (reaction in PetReaction.entries) {
-            val worstCase = AnimationTable.holdMillis(ReactionScene(reaction, slowestFrame, longestMargin))
+            val worstCase = AnimationTable.holdMillis(Pet.Puddle, ReactionScene(reaction, slowestFrame, longestMargin))
 
             assertTrue("$reaction could hold the handler for $worstCase ms", worstCase <= AnimationTable.MAX_HOLD_MILLIS)
         }
@@ -108,6 +150,6 @@ class AnimationTableTest {
     fun `the wait is the reaction's own frames plus the margin, without the padding`() {
         val bounce = ReactionScene(PetReaction.Bounce, frameMillis = 125, returnMarginMillis = 100)
 
-        assertEquals(8 * 125 + 100L, AnimationTable.holdMillis(bounce))
+        assertEquals(8 * 125 + 100L, AnimationTable.holdMillis(Pet.Puddle, bounce))
     }
 }

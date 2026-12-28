@@ -34,25 +34,25 @@ class PetInteractor(
         return RestingScene(activity, config.timing.frameMillis.of(activity))
     }
 
-    suspend fun onTap(now: LocalDateTime, elapsedMillis: Long): ReactionScene? {
+    suspend fun onTap(pet: Pet, now: LocalDateTime, elapsedMillis: Long): ReactionScene? {
         val config = usableConfig() ?: return null
 
         // Checked before loading memory, so a queued tap can't use up the day's treat.
-        if (!tapGate.shouldReact(elapsedMillis, config.timing.ignoreTapsAfterReactionMillis)) {
-            puddleLog.i { "tap dropped: it was queued behind the last reaction" }
+        if (!tapGate.shouldReact(pet, elapsedMillis, config.timing.ignoreTapsAfterReactionMillis)) {
+            puddleLog.i { "$pet tap dropped: it was queued behind the last reaction" }
             return null
         }
 
-        val reaction = when (val load = storage.load()) {
-            is MemoryLoad.Loaded -> decideAndRemember(config, load.memory, now)
-            MemoryLoad.NothingSaved -> decideAndRemember(config, PetMemory(), now)
+        val reaction = when (val load = storage.load(pet)) {
+            is MemoryLoad.Loaded -> decideAndRemember(pet, config, load.memory, now)
+            MemoryLoad.NothingSaved -> decideAndRemember(pet, config, PetMemory(), now)
             MemoryLoad.Failed -> {
                 // The memory may still be fine on disk, so don't save over it with a guess.
                 puddleLog.w { "memory could not be read: plain reaction, nothing saved" }
                 PetRules.onTapWithoutMemory(config.behaviour, now)
             }
         }
-        puddleLog.i { "tap: $reaction" }
+        puddleLog.i { "$pet tap: $reaction" }
         return ReactionScene(
             reaction = reaction,
             frameMillis = config.timing.frameMillis.of(reaction),
@@ -60,13 +60,18 @@ class PetInteractor(
         )
     }
 
-    fun reactionEnded(elapsedMillis: Long) {
-        tapGate.reactionEnded(elapsedMillis)
+    fun reactionEnded(pet: Pet, elapsedMillis: Long) {
+        tapGate.reactionEnded(pet, elapsedMillis)
     }
 
-    private suspend fun decideAndRemember(config: PuddleConfig, memory: PetMemory, now: LocalDateTime): PetReaction {
+    private suspend fun decideAndRemember(
+        pet: Pet,
+        config: PuddleConfig,
+        memory: PetMemory,
+        now: LocalDateTime,
+    ): PetReaction {
         val outcome = PetRules.onTap(config.behaviour, memory, now)
-        if (outcome.memory != memory && !storage.save(outcome.memory)) {
+        if (outcome.memory != memory && !storage.save(pet, outcome.memory)) {
             puddleLog.w { "memory could not be saved" }
         }
         return outcome.reaction

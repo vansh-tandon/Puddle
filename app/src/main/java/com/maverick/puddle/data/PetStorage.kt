@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.maverick.puddle.shared.pet.PetMemory
+import com.maverick.puddle.widget.Pet
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
 import java.io.File
@@ -24,34 +25,36 @@ sealed interface MemoryLoad {
 
 class PetStorage(private val dataStore: DataStore<Preferences>) {
 
-    suspend fun load(): MemoryLoad {
+    suspend fun load(pet: Pet): MemoryLoad {
+        val keys = Keys(pet)
         val saved = try {
             dataStore.data.first()
         } catch (e: IOException) {
             return MemoryLoad.Failed
         }
         // The streak is written on every save, so a missing one means nothing was ever saved.
-        val streak = saved[STREAK] ?: return MemoryLoad.NothingSaved
+        val streak = saved[keys.streak] ?: return MemoryLoad.NothingSaved
         return MemoryLoad.Loaded(
             PetMemory(
-                lastTreatDay = saved[LAST_TREAT_DAY]?.let(::parseDay),
+                lastTreatDay = saved[keys.lastTreatDay]?.let(::parseDay),
                 streak = streak,
-                playfulCount = saved[PLAYFUL_COUNT] ?: 0,
+                playfulCount = saved[keys.playfulCount] ?: 0,
             ),
         )
     }
 
-    suspend fun save(memory: PetMemory): Boolean {
+    suspend fun save(pet: Pet, memory: PetMemory): Boolean {
+        val keys = Keys(pet)
         val lastTreatDay = memory.lastTreatDay
         return try {
             dataStore.edit { saved ->
                 if (lastTreatDay != null) {
-                    saved[LAST_TREAT_DAY] = lastTreatDay.toString()
+                    saved[keys.lastTreatDay] = lastTreatDay.toString()
                 } else {
-                    saved.remove(LAST_TREAT_DAY)
+                    saved.remove(keys.lastTreatDay)
                 }
-                saved[STREAK] = memory.streak
-                saved[PLAYFUL_COUNT] = memory.playfulCount
+                saved[keys.streak] = memory.streak
+                saved[keys.playfulCount] = memory.playfulCount
             }
             true
         } catch (e: IOException) {
@@ -66,10 +69,10 @@ class PetStorage(private val dataStore: DataStore<Preferences>) {
             null
         }
 
-    private companion object {
-        val LAST_TREAT_DAY = stringPreferencesKey("last_treat_day")
-        val STREAK = intPreferencesKey("streak")
-        val PLAYFUL_COUNT = intPreferencesKey("playful_count")
+    private class Keys(pet: Pet) {
+        val lastTreatDay = stringPreferencesKey("${pet.storagePrefix}last_treat_day")
+        val streak = intPreferencesKey("${pet.storagePrefix}streak")
+        val playfulCount = intPreferencesKey("${pet.storagePrefix}playful_count")
     }
 }
 

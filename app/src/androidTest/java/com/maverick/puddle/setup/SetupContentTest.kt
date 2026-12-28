@@ -2,12 +2,20 @@ package com.maverick.puddle.setup
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.maverick.puddle.R
 import com.maverick.puddle.ui.theme.PuddleTheme
+import com.maverick.puddle.widget.Pet
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -21,7 +29,9 @@ class SetupContentTest {
 
     private fun text(id: Int): String = screen.activity.getString(id)
 
-    private fun show(canPinWidget: Boolean, onAddWidget: () -> Unit = {}) {
+    private fun addButton(pet: Pet): String = screen.activity.getString(R.string.setup_add_widget, text(pet.displayName))
+
+    private fun show(canPinWidget: Boolean, onAddWidget: (Pet) -> Unit = {}) {
         screen.setContent {
             PuddleTheme { SetupContent(canPinWidget = canPinWidget, onAddWidget = onAddWidget) }
         }
@@ -37,7 +47,7 @@ class SetupContentTest {
     fun showsTheButtonAndTheManualSteps_whenTheLauncherCanAddTheWidget() {
         show(canPinWidget = true)
 
-        screen.onNodeWithText(text(R.string.setup_add_widget)).assertIsDisplayed()
+        screen.onNodeWithText(addButton(Pet.Puddle)).assertIsDisplayed()
         screen.onNodeWithText(text(R.string.setup_manual_heading_with_button)).assertIsDisplayed()
         assertManualStepsAreShown()
     }
@@ -46,18 +56,42 @@ class SetupContentTest {
     fun showsOnlyTheManualSteps_whenTheLauncherCannotAddTheWidget() {
         show(canPinWidget = false)
 
-        screen.onNodeWithText(text(R.string.setup_add_widget)).assertDoesNotExist()
+        screen.onNodeWithText(addButton(Pet.Puddle)).assertDoesNotExist()
         screen.onNodeWithText(text(R.string.setup_manual_heading_alone)).assertIsDisplayed()
         assertManualStepsAreShown()
     }
 
     @Test
-    fun tappingTheButton_asksForTheWidgetOnce() {
-        var asked = 0
-        show(canPinWidget = true, onAddWidget = { asked++ })
+    fun tappingTheButton_asksOnceForThePetInView() {
+        val asked = mutableListOf<Pet>()
+        show(canPinWidget = true, onAddWidget = { asked += it })
 
-        screen.onNodeWithText(text(R.string.setup_add_widget)).performClick()
+        for (pet in Pet.entries) {
+            screen.onNode(hasScrollToIndexAction()).performScrollToIndex(pet.ordinal)
+            screen.onNodeWithText(addButton(pet)).performClick()
+        }
 
-        assertEquals(1, asked)
+        assertEquals(Pet.entries.toList(), asked)
+    }
+
+    @Test
+    fun swiping_showsTheNextPet() {
+        show(canPinWidget = true)
+
+        screen.onNode(hasScrollToIndexAction()).performTouchInput { swipeLeft(startX = width * 0.7f, endX = width * 0.3f) }
+
+        screen.onNodeWithText(text(Pet.Mint.displayName)).assertIsDisplayed()
+        screen.onNodeWithText(addButton(Pet.Mint)).assertIsDisplayed()
+    }
+
+    @Test
+    fun choosingANeighbour_bringsItIntoView() {
+        show(canPinWidget = true)
+        screen.onNodeWithContentDescription(text(Pet.Puddle.displayName)).assertIsSelected()
+
+        screen.onNodeWithContentDescription(text(Pet.Mint.displayName)).assertIsNotSelected().performClick()
+
+        screen.onNodeWithContentDescription(text(Pet.Mint.displayName)).assertIsSelected()
+        screen.onNodeWithText(addButton(Pet.Mint)).assertIsDisplayed()
     }
 }
