@@ -94,7 +94,6 @@ private fun PetPager(state: PagerState) {
         HorizontalPager(
             state = state,
             pageSize = PageSize.Fixed(pageWidth),
-            // Centres the pet in view, which leaves room for its neighbours to peek in.
             contentPadding = PaddingValues(horizontal = ((maxWidth - pageWidth) / 2).coerceAtLeast(0.dp)),
         ) { page ->
             Image(
