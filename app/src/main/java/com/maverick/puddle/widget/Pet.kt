@@ -15,19 +15,17 @@ data class PetLayouts(
     @param:LayoutRes val grumpy: Int,
 )
 
-// Once a pet is released, never rename or remove its provider or change its storage prefix:
-// placed widgets are tied to the provider's class name, and the prefix finds the pet's memory.
+// Once a pet is released, never rename it or change its storage prefix:
+// placed widgets are saved under the pet's name, and the prefix finds its memory.
 enum class Pet(
     @param:StringRes val displayName: Int,
     @param:DrawableRes val portrait: Int,
-    val provider: Class<out PetWidgetProvider>,
     val storagePrefix: String,
     val layouts: PetLayouts,
 ) {
     Puddle(
         displayName = R.string.pet_puddle,
         portrait = R.drawable.pet_idle_0,
-        provider = PuddleWidgetProvider::class.java,
         storagePrefix = "",
         layouts = PetLayouts(
             idle = R.layout.pet_idle,
@@ -42,7 +40,6 @@ enum class Pet(
     Mint(
         displayName = R.string.pet_mint,
         portrait = R.drawable.pet_mint_idle_0,
-        provider = MintWidgetProvider::class.java,
         storagePrefix = "mint_",
         layouts = PetLayouts(
             idle = R.layout.pet_mint_idle,
@@ -57,7 +54,6 @@ enum class Pet(
     Lava(
         displayName = R.string.pet_lava,
         portrait = R.drawable.pet_lava_idle_0,
-        provider = LavaWidgetProvider::class.java,
         storagePrefix = "lava_",
         layouts = PetLayouts(
             idle = R.layout.pet_lava_idle,
@@ -72,7 +68,6 @@ enum class Pet(
     Biscuit(
         displayName = R.string.pet_biscuit,
         portrait = R.drawable.pet_biscuit_idle_0,
-        provider = BiscuitWidgetProvider::class.java,
         storagePrefix = "biscuit_",
         layouts = PetLayouts(
             idle = R.layout.pet_biscuit_idle,

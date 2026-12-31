@@ -1,6 +1,7 @@
 package com.maverick.puddle.widget
 
 import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
@@ -10,27 +11,29 @@ object PetRenderer {
 
     const val ACTION_PET_TAPPED = "com.maverick.puddle.action.PET_TAPPED"
 
-    fun resting(context: Context, pet: Pet, scene: RestingScene): RemoteViews =
-        petViews(context, pet, AnimationTable.of(pet, scene.activity), scene.frameMillis)
+    fun resting(context: Context, pet: Pet, widgetId: Int, scene: RestingScene): RemoteViews =
+        petViews(context, widgetId, AnimationTable.of(pet, scene.activity), scene.frameMillis)
 
-    fun reaction(context: Context, pet: Pet, scene: ReactionScene): RemoteViews =
-        petViews(context, pet, AnimationTable.of(pet, scene.reaction), scene.frameMillis)
+    fun reaction(context: Context, pet: Pet, widgetId: Int, scene: ReactionScene): RemoteViews =
+        petViews(context, widgetId, AnimationTable.of(pet, scene.reaction), scene.frameMillis)
 
-    private fun petViews(context: Context, pet: Pet, animation: Animation, frameMillis: Int): RemoteViews =
+    private fun petViews(context: Context, widgetId: Int, animation: Animation, frameMillis: Int): RemoteViews =
         RemoteViews(context.packageName, animation.layout).apply {
             setInt(R.id.pet_frames, "setFlipInterval", frameMillis)
             // Reactions take taps too, so a reaction left playing by a lost return can be fixed with a tap.
-            setOnClickPendingIntent(R.id.pet_root, tapPendingIntent(context, pet))
+            setOnClickPendingIntent(R.id.pet_root, tapPendingIntent(context, widgetId))
         }
 
-    internal fun tapIntent(context: Context, pet: Pet): Intent =
-        Intent(context, pet.provider).setAction(ACTION_PET_TAPPED)
+    internal fun tapIntent(context: Context, widgetId: Int): Intent =
+        Intent(context, PuddleWidgetProvider::class.java)
+            .setAction(ACTION_PET_TAPPED)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
 
-    private fun tapPendingIntent(context: Context, pet: Pet): PendingIntent =
+    internal fun tapPendingIntent(context: Context, widgetId: Int): PendingIntent =
         PendingIntent.getBroadcast(
             context,
-            0,
-            tapIntent(context, pet),
+            widgetId,
+            tapIntent(context, widgetId),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 }

@@ -18,5 +18,5 @@
     <string name="setup_manual_heading_alone">Add it from your home screen</string>
     <string name="setup_manual_step_1">1. Touch and hold an empty part of your home screen.</string>
     <string name="setup_manual_step_2">2. Choose Widgets.</string>
-    <string name="setup_manual_step_3">3. Find Puddle, pick a pet and drag it into place.</string>
+    <string name="setup_manual_step_3">3. Find Puddle and drag it into place. Only Puddle can be added this way.</string>
 </resources>

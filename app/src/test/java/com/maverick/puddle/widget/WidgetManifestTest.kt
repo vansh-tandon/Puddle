@@ -2,7 +2,6 @@ package com.maverick.puddle.widget
 
 import android.appwidget.AppWidgetManager
 import android.content.Intent
-import com.maverick.puddle.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,65 +11,51 @@ class WidgetManifestTest {
 
     private val manifest = File("src/main/AndroidManifest.xml").readText()
 
-    private fun providerEntry(pet: Pet): String {
-        val start = manifest.indexOf("""android:name=".widget.${pet.provider.simpleName}"""")
-        assertTrue("the manifest must declare $pet's widget provider", start >= 0)
-        return manifest.substring(manifest.lastIndexOf("<receiver", start), manifest.indexOf("</receiver>", start))
-    }
+    private val receivers = Regex("""<receiver.*?</receiver>""", RegexOption.DOT_MATCHES_ALL).findAll(manifest).map { it.value }.toList()
 
-    private fun actionsInManifest(pet: Pet): Set<String> =
-        Regex("""<action android:name="([^"]+)"""").findAll(providerEntry(pet)).map { it.groupValues[1] }.toSet()
+    private val actionsInManifest: Set<String> =
+        Regex("""<action android:name="([^"]+)"""").findAll(receivers.first()).map { it.groupValues[1] }.toSet()
 
     @Test
-    fun `the manifest lists exactly the system events the providers handle`() {
+    fun `one receiver handles every pet`() {
+        assertEquals(1, receivers.size)
+        assertTrue(receivers.single().contains("""android:name=".widget.${PuddleWidgetProvider::class.java.simpleName}""""))
+        assertTrue(receivers.single().contains("""android:resource="@xml/puddle_widget_info""""))
+    }
+
+    @Test
+    fun `the manifest lists exactly the system events the provider handles`() {
         val handledByTheProvider = setOf(
             AppWidgetManager.ACTION_APPWIDGET_UPDATE,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
         )
 
-        for (pet in Pet.entries) assertEquals("$pet", handledByTheProvider, actionsInManifest(pet))
+        assertEquals(handledByTheProvider, actionsInManifest)
     }
 
     @Test
-    fun `every provider in the manifest belongs to a pet`() {
-        val declared = Regex("""<receiver\s+android:name="\.widget\.(\w+)"""").findAll(manifest).map { it.groupValues[1] }.toList()
-
-        assertEquals(Pet.entries.map { it.provider.simpleName }, declared)
+    fun `the provider is not exported, so other apps cannot send fake taps`() {
+        assertTrue(receivers.all { it.contains("""android:exported="false"""") })
     }
 
     @Test
-    fun `no provider is exported, so other apps cannot send fake taps`() {
-        for (pet in Pet.entries) assertTrue("$pet", providerEntry(pet).contains("""android:exported="false""""))
+    fun `the app's own actions are private and are not listed in the manifest`() {
+        assertTrue(PetRenderer.ACTION_PET_TAPPED !in actionsInManifest)
+        assertTrue(PuddleWidgetProvider.ACTION_WIDGET_PINNED !in actionsInManifest)
+    }
+
+    // Android shows this layout on every widget during an app update, whatever its pet.
+    @Test
+    fun `the starting layout shows no pet`() {
+        val widgetInfo = File("src/main/res/xml/puddle_widget_info.xml").readText()
+        val startingLayout = Regex("""android:initialLayout="@layout/(\w+)"""").find(widgetInfo)!!.groupValues[1]
+
+        assertTrue("@drawable/" !in File("src/main/res/layout/$startingLayout.xml").readText())
     }
 
     @Test
-    fun `the tap action is private to the app and is not listed in the manifest`() {
-        for (pet in Pet.entries) assertTrue("$pet", PetRenderer.ACTION_PET_TAPPED !in actionsInManifest(pet))
-    }
-
-    @Test
-    fun `each widget is listed under its pet's name, with its own widget settings`() {
-        for (pet in Pet.entries) {
-            val name = pet.name.lowercase()
-            val displayName = R.string::class.java.fields.first { it.getInt(null) == pet.displayName }.name
-
-            assertEquals("$pet's name in the app", "pet_$name", displayName)
-            assertTrue("$pet's label", providerEntry(pet).contains("""android:label="@string/pet_$name""""))
-            assertTrue("$pet's settings", providerEntry(pet).contains("""android:resource="@xml/${name}_widget_info""""))
-        }
-    }
-
-    // Android remembers placed widgets by this name, so changing it breaks them.
-    @Test
-    fun `each provider still has the name placed widgets know`() {
-        val releasedNames = mapOf(
-            Pet.Puddle to "com.maverick.puddle.widget.PuddleWidgetProvider",
-            Pet.Mint to "com.maverick.puddle.widget.MintWidgetProvider",
-            Pet.Lava to "com.maverick.puddle.widget.LavaWidgetProvider",
-            Pet.Biscuit to "com.maverick.puddle.widget.BiscuitWidgetProvider",
-        )
-
-        assertEquals(releasedNames, Pet.entries.associateWith { it.provider.name })
+    fun `the provider still has the name placed widgets know`() {
+        assertEquals("com.maverick.puddle.widget.PuddleWidgetProvider", PuddleWidgetProvider::class.java.name)
     }
 }

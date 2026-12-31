@@ -56,16 +56,6 @@ class WidgetSizeTest {
     }
 
     @Test
-    fun `every pet's widget settings are Puddle's, with its own pictures`() {
-        for (pet in Pet.entries - Pet.Puddle) {
-            val name = pet.name.lowercase()
-            val settings = File(resources, "xml/${name}_widget_info.xml").readText()
-
-            assertEquals("$pet", widgetInfo.replace("/pet_", "/pet_${name}_"), settings)
-        }
-    }
-
-    @Test
     fun `the widget can be resized both ways`() {
         assertEquals("horizontal|vertical", attributeValue("resizeMode"))
     }

@@ -67,6 +67,15 @@ class AnimationTableTest {
     }
 
     @Test
+    fun `each pet has its own name in the app`() {
+        for (pet in Pet.entries) {
+            val displayName = R.string::class.java.fields.first { it.getInt(null) == pet.displayName }.name
+
+            assertEquals("$pet", "pet_${pet.name.lowercase()}", displayName)
+        }
+    }
+
+    @Test
     fun `every layout is read out as its own pet`() {
         for (pet in Pet.entries) {
             val label = if (pet == Pet.Puddle) "widget_content_description" else "${pet.name.lowercase()}_content_description"
