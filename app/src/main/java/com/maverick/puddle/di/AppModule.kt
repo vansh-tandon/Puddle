@@ -17,7 +17,6 @@ import org.koin.dsl.module
 val appModule = module {
     singleOf(::ConfigLoader) { bind<ConfigSource>() }
 
-    // DataStore allows only one instance per file.
     single<DataStore<Preferences>> { petMemoryDataStore(androidContext().preferencesDataStoreFile("pet_memory")) }
     singleOf(::PetStorage)
 

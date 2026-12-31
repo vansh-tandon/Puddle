@@ -29,7 +29,6 @@ class PuddleWidgetProvider : AppWidgetProvider(), KoinComponent {
     private val interactor: PetInteractor by inject()
     private val storage: PetStorage by inject()
 
-    // Always re-send: after an app update the launcher can still be holding the old version's views.
     override fun onUpdate(context: Context, manager: AppWidgetManager, widgetIds: IntArray) {
         // Not widgetIds: Android's 30-minute update can leave out widgets added since the app was updated.
         handleInBackground { showResting(context, allWidgetIds(context)) }
@@ -56,7 +55,6 @@ class PuddleWidgetProvider : AppWidgetProvider(), KoinComponent {
             // Not onRestored: Android calls onUpdate right after it, before the pets have moved to their new IDs.
             AppWidgetManager.ACTION_APPWIDGET_RESTORED -> handleInBackground { onWidgetsRestored(context, intent) }
 
-            // Keep in sync with the manifest.
             Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
                 puddleLog.i { "clock changed" }
                 handleInBackground { showResting(context, allWidgetIds(context)) }
@@ -145,10 +143,8 @@ class PuddleWidgetProvider : AppWidgetProvider(), KoinComponent {
         const val ACTION_WIDGET_PINNED = "com.maverick.puddle.action.WIDGET_PINNED"
         private const val EXTRA_PET = "pet"
 
-        // Lives in the companion because Android creates a new provider for every event.
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-        // Mutable, because Android adds the new widget's ID to it.
         fun pinnedCallback(context: Context, pet: Pet): PendingIntent? =
             PendingIntentCompat.getBroadcast(
                 context,

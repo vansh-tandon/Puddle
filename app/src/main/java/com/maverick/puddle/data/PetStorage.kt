@@ -29,7 +29,6 @@ class PetStorage(private val dataStore: DataStore<Preferences>) {
     suspend fun load(pet: Pet): MemoryLoad {
         val keys = Keys(pet)
         val saved = read() ?: return MemoryLoad.Failed
-        // The streak is written on every save, so a missing one means nothing was ever saved.
         val streak = saved[keys.streak] ?: return MemoryLoad.NothingSaved
         return MemoryLoad.Loaded(
             PetMemory(
@@ -67,7 +66,6 @@ class PetStorage(private val dataStore: DataStore<Preferences>) {
 
     suspend fun moveWidgets(oldIds: IntArray, newIds: IntArray): Boolean =
         write { saved ->
-            // Old and new IDs can overlap.
             val petNames = oldIds.map { saved[widgetPetKey(it)] }
             oldIds.forEach { saved.remove(widgetPetKey(it)) }
             newIds.zip(petNames).forEach { (newId, petName) ->

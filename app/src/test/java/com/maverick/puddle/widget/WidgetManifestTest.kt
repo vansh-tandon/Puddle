@@ -45,7 +45,6 @@ class WidgetManifestTest {
         assertTrue(PuddleWidgetProvider.ACTION_WIDGET_PINNED !in actionsInManifest)
     }
 
-    // Android shows this layout on every widget during an app update, whatever its pet.
     @Test
     fun `the starting layout shows no pet`() {
         val widgetInfo = File("src/main/res/xml/puddle_widget_info.xml").readText()

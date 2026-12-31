@@ -2,7 +2,6 @@
 .gradle
 .kotlin
 /local.properties
-# Android Studio settings are personal (device lists, local paths), so none are shared.
 /.idea/
 .DS_Store
 /build

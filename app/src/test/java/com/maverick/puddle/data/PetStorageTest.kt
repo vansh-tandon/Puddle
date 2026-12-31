@@ -21,7 +21,6 @@ class PetStorageTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    // DataStore requires the .preferences_pb extension.
     private fun newFile(): File = File(folder.root, "pet_memory.preferences_pb")
 
     private val memory = PetMemory(lastTreatDay = LocalDate(2026, 11, 14), streak = 3, playfulCount = 7)

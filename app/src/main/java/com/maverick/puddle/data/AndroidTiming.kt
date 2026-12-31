@@ -66,10 +66,7 @@ object AndroidTimingJson {
 object AndroidTimingValidation {
 
     val restingFrameRange = 50..2000
-
-    // Lower than resting: Android kills the app if a tap handler is held for about 10 s.
     val reactionFrameRange = 50..400
-
     val returnMarginRange = 0..1000
     val ignoreWindowRange = 0..2000
 

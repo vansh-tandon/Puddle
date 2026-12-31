@@ -33,7 +33,6 @@ object PetRules {
         return TapOutcome(reaction, memory.copy(playfulCount = memory.playfulCount + 1))
     }
 
-    // No memory is returned, so nothing gets saved over the real one.
     fun onTapWithoutMemory(config: BehaviourConfig, now: LocalDateTime): PetReaction =
         if (isAsleepAt(config, now)) PetReaction.Grumpy else config.tapReactions.first()
 

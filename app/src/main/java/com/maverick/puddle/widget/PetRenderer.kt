@@ -20,7 +20,6 @@ object PetRenderer {
     private fun petViews(context: Context, widgetId: Int, animation: Animation, frameMillis: Int): RemoteViews =
         RemoteViews(context.packageName, animation.layout).apply {
             setInt(R.id.pet_frames, "setFlipInterval", frameMillis)
-            // Reactions take taps too, so a reaction left playing by a lost return can be fixed with a tap.
             setOnClickPendingIntent(R.id.pet_root, tapPendingIntent(context, widgetId))
         }
 

@@ -37,7 +37,6 @@ class PetInteractor(
     suspend fun onTap(pet: Pet, now: LocalDateTime, elapsedMillis: Long): ReactionScene? {
         val config = usableConfig() ?: return null
 
-        // Checked before loading memory, so a queued tap can't use up the day's treat.
         if (!tapGate.shouldReact(pet, elapsedMillis, config.timing.ignoreTapsAfterReactionMillis)) {
             puddleLog.i { "$pet tap dropped: it was queued behind the last reaction" }
             return null
@@ -47,7 +46,6 @@ class PetInteractor(
             is MemoryLoad.Loaded -> decideAndRemember(pet, config, load.memory, now)
             MemoryLoad.NothingSaved -> decideAndRemember(pet, config, PetMemory(), now)
             MemoryLoad.Failed -> {
-                // The memory may still be fine on disk, so don't save over it with a guess.
                 puddleLog.w { "memory could not be read: plain reaction, nothing saved" }
                 PetRules.onTapWithoutMemory(config.behaviour, now)
             }

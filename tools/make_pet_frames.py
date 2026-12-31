@@ -361,7 +361,6 @@ GRUMPY = frames("grumpy", [
     replace(ASLEEP, bubble=0),
 ])
 
-# Each reaction ends close to the resting frame it hands back to.
 REACTIONS = [
     ("bounce", BOUNCE, "pet_idle_0"),
     ("wobble", WOBBLE, "pet_idle_0"),
