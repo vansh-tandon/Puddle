@@ -6,10 +6,12 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.widget.RemoteViews
 import androidx.core.app.PendingIntentCompat
+import androidx.core.os.bundleOf
 import com.maverick.puddle.data.PetStorage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +52,9 @@ class PuddleWidgetProvider : AppWidgetProvider(), KoinComponent {
             ACTION_WIDGET_PINNED -> handleInBackground {
                 onWidgetPinned(context, widgetIdIn(intent), intent.getStringExtra(EXTRA_PET))
             }
+
+            // Not onRestored: Android calls onUpdate right after it, before the pets have moved to their new IDs.
+            AppWidgetManager.ACTION_APPWIDGET_RESTORED -> handleInBackground { onWidgetsRestored(context, intent) }
 
             // Keep in sync with the manifest.
             Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
@@ -94,6 +99,20 @@ class PuddleWidgetProvider : AppWidgetProvider(), KoinComponent {
         }
         if (!storage.saveWidgetPet(widgetId, pet)) puddleLog.w { "$pet could not be saved for widget $widgetId" }
         showResting(context, intArrayOf(widgetId))
+    }
+
+    private suspend fun onWidgetsRestored(context: Context, intent: Intent) {
+        val oldIds = intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_OLD_IDS) ?: return
+        val newIds = intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS) ?: return
+        val moved = storage.moveWidgets(oldIds, newIds)
+        puddleLog.i { "widgets restored: ${oldIds.toList()} are now ${newIds.toList()}, saved=$moved" }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val restoreCompleted = bundleOf(AppWidgetManager.OPTION_APPWIDGET_RESTORE_COMPLETED to true)
+            val manager = AppWidgetManager.getInstance(context)
+            for (widgetId in newIds) manager.updateAppWidgetOptions(widgetId, restoreCompleted)
+        }
+        showResting(context, newIds)
     }
 
     private suspend fun showResting(context: Context, widgetIds: IntArray) {

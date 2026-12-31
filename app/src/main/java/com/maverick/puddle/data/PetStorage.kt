@@ -65,6 +65,16 @@ class PetStorage(private val dataStore: DataStore<Preferences>) {
     suspend fun forgetWidgets(widgetIds: IntArray): Boolean =
         write { saved -> widgetIds.forEach { saved.remove(widgetPetKey(it)) } }
 
+    suspend fun moveWidgets(oldIds: IntArray, newIds: IntArray): Boolean =
+        write { saved ->
+            // Old and new IDs can overlap.
+            val petNames = oldIds.map { saved[widgetPetKey(it)] }
+            oldIds.forEach { saved.remove(widgetPetKey(it)) }
+            newIds.zip(petNames).forEach { (newId, petName) ->
+                if (petName != null) saved[widgetPetKey(newId)] = petName else saved.remove(widgetPetKey(newId))
+            }
+        }
+
     private suspend fun read(): Preferences? =
         try {
             dataStore.data.first()

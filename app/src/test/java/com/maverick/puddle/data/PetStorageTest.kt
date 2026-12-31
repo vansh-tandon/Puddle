@@ -181,11 +181,33 @@ class PetStorageTest {
     }
 
     @Test
+    fun `after a restore each pet follows its widget to the new ID, even when old and new IDs overlap`() = runTest {
+        val storage = PetStorage(petMemoryDataStore(newFile()))
+        storage.saveWidgetPet(1, Pet.Mint)
+        storage.saveWidgetPet(2, Pet.Lava)
+
+        assertTrue(storage.moveWidgets(oldIds = intArrayOf(1, 2), newIds = intArrayOf(2, 3)))
+
+        assertEquals(mapOf(1 to Pet.Puddle, 2 to Pet.Mint, 3 to Pet.Lava), storage.widgetPets(intArrayOf(1, 2, 3)))
+    }
+
+    @Test
+    fun `a restored widget with no saved pet does not pick up one left under its new ID`() = runTest {
+        val storage = PetStorage(petMemoryDataStore(newFile()))
+        storage.saveWidgetPet(7, Pet.Lava)
+
+        storage.moveWidgets(oldIds = intArrayOf(1), newIds = intArrayOf(7))
+
+        assertEquals(mapOf(7 to Pet.Puddle), storage.widgetPets(intArrayOf(7)))
+    }
+
+    @Test
     fun `when widget pets cannot be read or written, it is reported, not thrown`() = runTest {
         val storage = PetStorage(BrokenDataStore())
 
         assertNull(storage.widgetPets(intArrayOf(1)))
         assertFalse(storage.saveWidgetPet(1, Pet.Mint))
         assertFalse(storage.forgetWidgets(intArrayOf(1)))
+        assertFalse(storage.moveWidgets(intArrayOf(1), intArrayOf(2)))
     }
 }
