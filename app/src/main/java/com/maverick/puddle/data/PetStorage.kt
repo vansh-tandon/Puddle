@@ -2,6 +2,7 @@ package com.maverick.puddle.data
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -27,11 +28,7 @@ class PetStorage(private val dataStore: DataStore<Preferences>) {
 
     suspend fun load(pet: Pet): MemoryLoad {
         val keys = Keys(pet)
-        val saved = try {
-            dataStore.data.first()
-        } catch (e: IOException) {
-            return MemoryLoad.Failed
-        }
+        val saved = read() ?: return MemoryLoad.Failed
         // The streak is written on every save, so a missing one means nothing was ever saved.
         val streak = saved[keys.streak] ?: return MemoryLoad.NothingSaved
         return MemoryLoad.Loaded(
@@ -46,21 +43,44 @@ class PetStorage(private val dataStore: DataStore<Preferences>) {
     suspend fun save(pet: Pet, memory: PetMemory): Boolean {
         val keys = Keys(pet)
         val lastTreatDay = memory.lastTreatDay
-        return try {
-            dataStore.edit { saved ->
-                if (lastTreatDay != null) {
-                    saved[keys.lastTreatDay] = lastTreatDay.toString()
-                } else {
-                    saved.remove(keys.lastTreatDay)
-                }
-                saved[keys.streak] = memory.streak
-                saved[keys.playfulCount] = memory.playfulCount
+        return write { saved ->
+            if (lastTreatDay != null) {
+                saved[keys.lastTreatDay] = lastTreatDay.toString()
+            } else {
+                saved.remove(keys.lastTreatDay)
             }
+            saved[keys.streak] = memory.streak
+            saved[keys.playfulCount] = memory.playfulCount
+        }
+    }
+
+    suspend fun widgetPets(widgetIds: IntArray): Map<Int, Pet>? {
+        val saved = read() ?: return null
+        return widgetIds.associateWith { Pet.named(saved[widgetPetKey(it)]) ?: Pet.Puddle }
+    }
+
+    suspend fun saveWidgetPet(widgetId: Int, pet: Pet): Boolean =
+        write { it[widgetPetKey(widgetId)] = pet.name }
+
+    suspend fun forgetWidgets(widgetIds: IntArray): Boolean =
+        write { saved -> widgetIds.forEach { saved.remove(widgetPetKey(it)) } }
+
+    private suspend fun read(): Preferences? =
+        try {
+            dataStore.data.first()
+        } catch (e: IOException) {
+            null
+        }
+
+    private suspend fun write(change: (MutablePreferences) -> Unit): Boolean =
+        try {
+            dataStore.edit { change(it) }
             true
         } catch (e: IOException) {
             false
         }
-    }
+
+    private fun widgetPetKey(widgetId: Int) = stringPreferencesKey("widget_${widgetId}_pet")
 
     private fun parseDay(text: String): LocalDate? =
         try {

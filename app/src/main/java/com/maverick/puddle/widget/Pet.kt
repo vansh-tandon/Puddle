@@ -83,5 +83,9 @@ enum class Pet(
             treat = R.layout.pet_biscuit_reaction_treat,
             grumpy = R.layout.pet_biscuit_reaction_grumpy,
         ),
-    ),
+    );
+
+    companion object {
+        fun named(name: String?): Pet? = entries.find { it.name == name }
+    }
 }

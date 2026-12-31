@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -127,5 +128,64 @@ class PetStorageTest {
         val storage = PetStorage(BrokenDataStore())
 
         assertFalse(storage.save(Pet.Puddle, memory))
+    }
+
+    @Test
+    fun `a widget's saved pet is loaded back`() = runTest {
+        val storage = PetStorage(petMemoryDataStore(newFile()))
+
+        for (pet in Pet.entries) assertTrue(storage.saveWidgetPet(widgetId = 10 + pet.ordinal, pet))
+
+        val expected = Pet.entries.associateBy { 10 + it.ordinal }
+        assertEquals(expected, storage.widgetPets(expected.keys.toIntArray()))
+    }
+
+    @Test
+    fun `a widget with no saved pet shows Puddle`() = runTest {
+        val storage = PetStorage(petMemoryDataStore(newFile()))
+
+        assertEquals(mapOf(5 to Pet.Puddle), storage.widgetPets(intArrayOf(5)))
+    }
+
+    @Test
+    fun `a widget whose saved pet is unknown shows Puddle`() = runTest {
+        val dataStore = petMemoryDataStore(newFile())
+        dataStore.edit { it[stringPreferencesKey("widget_5_pet")] = "Bubblegum" }
+
+        assertEquals(mapOf(5 to Pet.Puddle), PetStorage(dataStore).widgetPets(intArrayOf(5)))
+    }
+
+    @Test
+    fun `each pet still has the name placed widgets have saved`() = runTest {
+        val dataStore = petMemoryDataStore(newFile())
+        val savedNames = listOf("Puddle", "Mint", "Lava", "Biscuit")
+        dataStore.edit { saved ->
+            savedNames.forEachIndexed { id, name -> saved[stringPreferencesKey("widget_${id}_pet")] = name }
+        }
+
+        val expected = mapOf(0 to Pet.Puddle, 1 to Pet.Mint, 2 to Pet.Lava, 3 to Pet.Biscuit)
+        assertEquals(expected, PetStorage(dataStore).widgetPets(intArrayOf(0, 1, 2, 3)))
+    }
+
+    @Test
+    fun `a removed widget is forgotten, and its pet keeps its memory`() = runTest {
+        val storage = PetStorage(petMemoryDataStore(newFile()))
+        storage.save(Pet.Mint, memory)
+        storage.saveWidgetPet(1, Pet.Mint)
+        storage.saveWidgetPet(2, Pet.Mint)
+
+        assertTrue(storage.forgetWidgets(intArrayOf(1)))
+
+        assertEquals(mapOf(1 to Pet.Puddle, 2 to Pet.Mint), storage.widgetPets(intArrayOf(1, 2)))
+        assertEquals(MemoryLoad.Loaded(memory), storage.load(Pet.Mint))
+    }
+
+    @Test
+    fun `when widget pets cannot be read or written, it is reported, not thrown`() = runTest {
+        val storage = PetStorage(BrokenDataStore())
+
+        assertNull(storage.widgetPets(intArrayOf(1)))
+        assertFalse(storage.saveWidgetPet(1, Pet.Mint))
+        assertFalse(storage.forgetWidgets(intArrayOf(1)))
     }
 }
