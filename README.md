@@ -31,31 +31,7 @@ Puddle isn't on Google Play yet. For now, [build it from source](#build).
 
 Then open the app, swipe to a pet and tap **Add to home screen**. If your launcher doesn't support that button, add Puddle from the launcher's widget list. Only Puddle himself can be added that way.
 
-## How it works
-
-A widget is drawn by the launcher, which is a different app, so Puddle can't run its own animation code there. Instead it sends the launcher a layout containing a `ViewFlipper`, and the launcher flips through the frames itself. Puddle doesn't need to keep running.
-
-```mermaid
-flowchart TB
-    Launcher -- "tap" --> Provider[PuddleWidgetProvider]
-    Android -- "30-minute update,<br>clock change" --> Provider
-    Provider --> Interactor[PetInteractor]
-    Interactor --> Rules["PetRules<br>(shared Kotlin)"]
-    Interactor --> Storage["PetStorage<br>(DataStore)"]
-    Provider --> Renderer[PetRenderer]
-    Renderer -- "RemoteViews" --> Launcher
-```
-
-When you tap a pet:
-
-1. The launcher sends a broadcast to `PuddleWidgetProvider`.
-2. `PetInteractor` loads the pet's memory and asks `PetRules` how to react.
-3. `PetRenderer` builds the reaction's views and the launcher plays them.
-4. The provider waits for the last frame, then sends the resting views again.
-
-Android queues taps made during a reaction and delivers them when it ends. `TapGate` drops those, so quick tapping doesn't replay reactions one after another.
-
-### Project layout
+## Project layout
 
 | Path | Contents |
 |---|---|
