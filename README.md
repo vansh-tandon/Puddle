@@ -36,7 +36,7 @@ Then open the app, swipe to a pet and tap **Add to home screen**. If your launch
 A widget is drawn by the launcher, which is a different app, so Puddle can't run its own animation code there. Instead it sends the launcher a layout containing a `ViewFlipper`, and the launcher flips through the frames itself. Puddle doesn't need to keep running.
 
 ```mermaid
-flowchart LR
+flowchart TB
     Launcher -- "tap" --> Provider[PuddleWidgetProvider]
     Android -- "30-minute update,<br>clock change" --> Provider
     Provider --> Interactor[PetInteractor]
